@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Oq7ZfyQcqpx4xSB42kN0gKZMYEi6gxsTHwX5QwUCDcc='; style-src 'sha256-5bSXE/cWQvQO50tKVMdLzyfIskLQ3QI8X3ZfpMwfY0k='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Impact Checker</title>
+  <style>
+    :root { --blue:#0b5ed7; --navy:#00126e; --ink:#122042; --muted:#5a6782; --line:#dce4f3; --soft:#f4f7fc; --green:#16833b; --amber:#a86100; --red:#b92c38; --aqua:#02abb1; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:#fff; font-family:system-ui,Arial,sans-serif; }
+    header { padding:54px max(7vw, 28px) 68px; color:#fff; background:linear-gradient(105deg, var(--blue), #0c67e6); }
+    .eyebrow { margin:0 0 10px; font-size:13px; font-weight:700; letter-spacing:.16em; }
+    h1 { max-width:760px; margin:0; font-size:clamp(36px,5vw,64px); line-height:1.04; letter-spacing:-.04em; }
+    header p { max-width:670px; margin:18px 0 0; font-size:19px; line-height:1.45; }
+    main { width:min(1060px, 86vw); margin:-34px auto 48px; }
+    h2 { margin:0; font-size:clamp(27px,3vw,35px); letter-spacing:-.03em; }
+    h3 { margin:0; font-size:20px; letter-spacing:-.02em; }
+    .review { padding:30px; border:1px solid var(--line); background:#fff; box-shadow:0 10px 30px rgba(15,50,120,.14); }
+    .review > .eyebrow, .toolkit > .eyebrow { color:var(--blue); }
+    .intro { max-width:720px; margin:12px 0 24px; color:var(--muted); font-size:17px; line-height:1.5; }
+    .source-grid { display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:stretch; }
+    .source-panel { display:flex; flex-direction:column; min-height:218px; padding:22px; border:1px solid var(--line); background:var(--soft); cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease; }
+    .source-panel:hover, .source-panel:focus-within { border-color:var(--blue); box-shadow:0 0 0 2px rgba(11,94,215,.12); }
+    .source-number { margin-bottom:14px; color:var(--blue); font-size:12px; font-weight:700; letter-spacing:.12em; }
+    .source-panel strong { margin-bottom:8px; font-size:21px; letter-spacing:-.02em; }
+    .source-panel > span:not(.source-number):not(.file-name) { color:var(--muted); line-height:1.45; }
+    .source-panel input { width:100%; margin-top:auto; font:inherit; }
+    .source-panel input[inputmode="url"] { min-height:46px; padding:10px 12px; border:1px solid #aab9d4; color:var(--ink); background:#fff; }
+    .source-panel input[type="file"] { padding:10px 0 2px; color:var(--ink); }
+    .file-name { min-height:20px; margin-top:8px; overflow-wrap:anywhere; color:var(--muted); font-size:13px; line-height:1.35; }
+    .source-divider { display:grid; place-items:center; min-width:25px; color:var(--muted); font-size:13px; font-weight:700; text-transform:uppercase; }
+    .form-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+    button { margin-top:22px; padding:15px 23px; border:0; border-radius:2px; color:#fff; background:var(--navy); cursor:pointer; font:700 16px/1 system-ui,Arial,sans-serif; }
+    button.secondary { border:1px solid #9eacca; color:var(--navy); background:#fff; }
+    button:hover { background:#0a3c9f; }
+    button.secondary:hover { background:var(--soft); }
+    button:focus-visible, a:focus-visible { outline:3px solid #111; outline-offset:3px; }
+    .local-note { margin:14px 0 0; color:var(--muted); font-size:14px; line-height:1.45; }
+    #results { margin-top:26px; }
+    #results[hidden] { display:none; }
+    .summary { display:grid; grid-template-columns:210px 1fr; gap:28px; align-items:center; padding:29px; border-top:7px solid var(--blue); background:var(--soft); }
+    #results.awaiting-page .summary { grid-template-columns:1fr; }
+    #results.awaiting-page .priority, #results.awaiting-page > :not(.summary):not(#page-measure) { display:none; }
+    #page-measure { padding:22px; border:1px solid var(--line); }
+    #page-measure label { display:block; font-weight:700; }
+    #page-measure input { width:min(100%,37em); min-height:44px; margin-top:8px; padding:10px; font:inherit; }
+    #page-measure button { margin:8px 0; }
+    #page-measure p, #page-measure li { line-height:1.5; }
+    #page-measure [role=status] { color:var(--navy); }
+    .priority { width:174px; aspect-ratio:1; display:grid; place-content:center; margin:auto; border:12px solid var(--amber); border-radius:50%; background:#fff; text-align:center; }
+    .priority.low { border-color:var(--green); }
+    .priority.medium { border-color:var(--amber); }
+    .priority.high { border-color:var(--red); }
+    .priority.neutral { border-color:var(--blue); }
+    #page-grade-guide { padding:18px 22px; border:1px solid var(--line); color:var(--ink); }
+    .grade-bands { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:6px; }
+    .grade-bands li { padding:7px 5px; background:var(--soft); text-align:center; border:2px solid transparent; }
+    .grade-bands strong, .grade-bands span { display:block; }
+    .grade-bands span { margin-top:2px; font-size:12px; white-space:nowrap; }
+    .grade-bands [aria-current="true"] { background:var(--navy); color:white; border-color:var(--navy); }
+    .priority strong { display:block; font-size:54px; letter-spacing:-.06em; line-height:.9; }
+    .priority strong[data-text] { font-size:26px; letter-spacing:-.03em; line-height:1.05; }
+    .priority .score-unit { display:block; margin-top:7px; color:var(--muted); font-size:15px; font-weight:700; letter-spacing:.04em; }
+    .priority small { display:block; margin-top:8px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .result-label { margin:8px 0 14px; color:var(--muted); }
+    .statement { margin:0; font-size:18px; line-height:1.48; }
+    .outcomes { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; margin-top:20px; border:1px solid var(--line); background:var(--line); }
+    .outcome { min-height:146px; padding:21px; background:#fff; }
+    .outcome small { display:block; margin-bottom:10px; color:var(--muted); font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .outcome strong { display:block; margin-bottom:9px; font-size:24px; letter-spacing:-.03em; }
+    .outcome p { margin:0; color:var(--muted); line-height:1.45; }
+    .impact-areas { margin-top:20px; padding:26px; border:1px solid var(--line); background:#fff; }
+    .impact-areas > p { max-width:790px; margin:10px 0 0; color:var(--muted); line-height:1.5; }
+    .impact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; margin-top:20px; }
+    .impact-card { padding:20px; border:1px solid var(--line); border-top:5px solid var(--blue); background:var(--soft); }
+    .impact-card:nth-child(2) { border-top-color:var(--aqua); }
+    .impact-card:nth-child(3) { border-top-color:var(--navy); }
+    .impact-card:nth-child(4) { border-top-color:var(--amber); }
+    .impact-card:nth-child(5) { border-top-color:var(--green); }
+    .impact-card h3 { margin:0; font-size:22px; }
+    .impact-card h4 { margin:18px 0 8px; font-size:15px; }
+    .impact-fields { display:grid; gap:12px; margin:16px 0 0; }
+    .impact-fields > div { padding-top:12px; border-top:1px solid var(--line); }
+    .impact-fields dt { color:var(--navy); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .impact-fields dd { margin:5px 0 0; color:var(--muted); font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+    .impact-fields > div:first-child dd { color:var(--ink); font-size:16px; font-weight:700; }
+    .impact-actions { margin:0; padding-left:20px; color:var(--muted); line-height:1.5; }
+    .impact-actions li + li { margin-top:7px; }
+    #results[data-view="inference"] .summary { grid-template-columns:1fr; }
+    #results[data-view="inference"] .summary .priority,
+    #results[data-view="inference"] .summary .eyebrow,
+    #results[data-view="inference"] .outcomes,
+    #results[data-view="inference"] .method,
+    #results[data-view="inference"] .recommendations { display:none; }
+    #eco-import:not([hidden]) { margin:18px 0; padding:14px 18px; border:1px solid var(--line); }
+    #eco-import button { margin:0; }
+    #eco-status { margin:8px 0 0; line-height:1.5; }
+    .ai-pattern { margin-top:20px; padding:18px 20px; border:1px solid var(--line); background:#f1f7ff; }
+    .ai-pattern p, .ai-pattern ol { color:var(--muted); line-height:1.5; }
+    .ai-pattern strong { color:var(--ink); }
+    .recommendations { margin-top:20px; padding:25px; border-left:7px solid var(--green); background:#edf9f1; }
+    .recommendations h3 { margin-bottom:12px; }
+    .recommendations ul { margin:0; padding-left:22px; line-height:1.55; }
+    .recommendations li + li { margin-top:8px; }
+    .method { margin-top:20px; padding:17px 20px; border:1px solid var(--line); }
+    summary { cursor:pointer; font-weight:700; }
+    .method p, .method ul { color:var(--muted); line-height:1.5; }
+    .toolkit { margin-top:24px; padding:26px 28px; border:1px solid var(--line); background:#fff; }
+    .toolkit > p:not(.eyebrow) { max-width:760px; margin:10px 0 0; color:var(--muted); line-height:1.5; }
+    .toolkit details { margin-top:18px; padding:17px 20px; border:1px solid var(--line); background:var(--soft); }
+    .toolkit-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:16px; }
+    .toolkit-card { padding:19px; border-top:5px solid var(--blue); background:#fff; }
+    .toolkit-card:nth-child(2) { border-top-color:var(--navy); }
+    .toolkit-card:nth-child(3) { border-top-color:var(--aqua); }
+    .toolkit-card h3 { margin:8px 0; }
+    .toolkit-card p { margin:0 0 12px; color:var(--muted); line-height:1.45; }
+    .toolkit-card ul, .links { margin:0; padding-left:20px; line-height:1.5; }
+    .toolkit-card li + li, .links li + li { margin-top:8px; }
+    .toolkit-card a, .links a, .method a { color:#0751bd; font-weight:700; }
+    .emt-command { margin:13px 0; padding:13px 15px; overflow:auto; background:#08255e; color:#fff; font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    footer { width:min(1060px,86vw); margin:0 auto 32px; color:var(--muted); font-size:12px; line-height:1.45; }
+    @media (max-width:700px) { header { padding:40px 24px 56px; } main, footer { width:min(100% - 32px,680px); } .review, .toolkit, .impact-areas { padding:20px; } .source-grid, .toolkit-grid, .outcomes, .summary { grid-template-columns:1fr; } .source-divider { min-height:24px; } .form-actions, .form-actions button, button { width:100%; } .priority { width:154px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="eyebrow">DIGITAL SUSTAINABILITY</p>
+    <h1>Understand your digital footprint</h1>
+    <p>Start from a local file or reference URL to frame a digital-sustainability review. No energy, PUE, grid, water, or token inputs required.</p>
+  </header>
+
+  <main>
+    <section class="review" aria-labelledby="review-title">
+      <p class="eyebrow">START A REVIEW</p>
+      <h2 id="review-title">Add a file or a URL</h2>
+      <p class="intro">Start from a design file, code artefact, document, media asset, or reference URL. GitHub Pages receives an ordinary request when you open this page. Your assessment happens on your device: the checker never uploads your file or visits the URL you paste.</p>
+      <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
+      <div id="source-form" role="group" aria-labelledby="review-title">
+        <div class="source-grid">
+          <label class="source-panel" for="source-file">
+            <span class="source-number">OPTION 1</span>
+            <strong>Choose a local file</strong>
+            <span>Choose a browser network capture (.har) to estimate one page load, or an asset to estimate transfer of that file alone.</span>
+            <input id="source-file" type="file" accept=".har,.fig,.html,.htm,.css,.js,.jsx,.ts,.tsx,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.pdf,.doc,.docx,.ppt,.pptx,.txt">
+            <span id="file-name" class="file-name">No file selected</span>
+          </label>
+          <div class="source-divider" aria-hidden="true"><span>or</span></div>
+          <label class="source-panel" for="source-url">
+            <span class="source-number">OPTION 2</span>
+            <strong>Paste a reference URL</strong>
+            <span>Estimate one whole page load from its recorded network traffic. The URL is optional and never fetched.</span>
+            <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://figma.com/design/...">
+          </label>
+        </div>
+        <div class="form-actions">
+          <button id="start-review" type="button">Check score</button>
+          <button id="clear-source" class="secondary" type="button">Clear</button>
+          <button id="page-without-url" class="secondary" type="button">Score a page load without a URL</button>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to run the checker on your device. No input is submitted.</noscript>
+      <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded, fetched, stored, or shared.</p>
+      <details id="capture-guide" class="method">
+        <summary>How to measure a page with a local network capture</summary>
+        <ol>
+          <li>In Chrome or Edge, open the page yourself. In Developer Tools → Network, turn off Preserve log, clear the list and filters, and reload the page once. Wait for the page to finish loading.</li>
+          <li>Export the network log as a sanitized HAR. Use the same device, cache setting and interaction when comparing pages. Record just one page per file.</li>
+          <li>Choose the .har here (up to 25 MB) and select <strong>Check score</strong>. Optionally paste the page URL to check that it matches. The checker reads byte counts on your device. Do not share the HAR itself: even sanitized exports can contain private URLs or content.</li>
+        </ol>
+        <p>For Figma this measures traffic from loading the editor or prototype, not the footprint of an individual component. <a href="https://developer.chrome.com/docs/devtools/network/reference/#save-as-har" target="_blank" rel="noopener noreferrer">Chrome’s HAR export guide</a></p>
+      </details>
+      <section id="measure-this-tab" class="method" aria-labelledby="measure-this-tab-title">
+        <h3 id="measure-this-tab-title">Measure a loaded tab locally</h3>
+        <p><a href="./measure-this-tab.zip" download>Download the standalone Measure this tab extension (.zip)</a>. It is not listed in the Chrome Web Store or Edge Add-ons.</p>
+        <ol>
+          <li>Download the ZIP and unzip it.</li>
+          <li>In Chrome or Edge, open the Extensions page, enable <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, then select the unzipped folder. If your organization requires approval or blocks this action, ask its administrator; do not bypass organization or browser security controls.</li>
+          <li>Open the target page yourself, then open Developer Tools and choose <strong>Measure this tab</strong>.</li>
+          <li>Select <strong>Reload &amp; measure</strong>, then choose <strong>Show result</strong> once the page has loaded.</li>
+        </ol>
+        <p>The panel shows recorded response bytes, request count and estimated g CO₂e per load. No pasted URL or HAR export is needed. The extension does not save or transmit the URL or result; reloading still contacts the site and its usual services. The file and HAR options remain available without installing anything.</p>
+      </section>
+    </section>
+
+    <section id="results" aria-labelledby="result-title" hidden>
+      <div class="summary">
+        <div id="priority" class="priority neutral"><strong id="priority-level">—</strong><span id="score-unit" class="score-unit">g CO₂e</span><small id="priority-caption">per full file transfer</small></div>
+        <div>
+          <p id="result-eyebrow" class="eyebrow">LOCAL ASSESSMENT</p>
+          <h2 id="result-title" tabindex="-1">Possible published footprint</h2>
+          <p id="result-scope" class="result-label"></p>
+          <p id="statement" class="statement"></p>
+          <button hidden class="secondary" type="button" id="show-capture-guide">Use a local HAR instead</button>
+          <a id="measure-this-tab-result-link" hidden href="#measure-this-tab">Measure the loaded tab with the local extension instead</a>
+        </div>
+      </div>
+      <section id="page-measure" aria-label="Page load measurement" hidden>
+        <label for="page-bytes-total">Paste the measurement from the page you loaded</label>
+        <p id="page-total-help">In the target page’s DevTools, open <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Copy its measurement line here. It contains only counts, not the address. No HAR export needed.</p>
+        <input id="page-bytes-total" type="text" autocomplete="off" spellcheck="false" maxlength="140" aria-describedby="page-total-help page-total-status" placeholder="Measurement line or transferred total">
+        <button id="score-page-total" type="button">Show page footprint</button>
+        <p id="page-total-status" role="status" aria-live="polite"></p>
+        <details><summary>No extension? Use the browser’s transferred total</summary>
+          <p>On the target page, save your work, open DevTools → <strong>Network</strong>, turn off Preserve log, choose All, clear filters and the log, then reload once. Wait for loading to settle. Enter the footer’s <strong>transferred</strong> total with its unit (B, kB, or MB), not “resources” or a single file’s size. The displayed total may be rounded. The checker cannot verify a manually entered total or match it to the URL.</p>
+          <p>For the optional extension, <a href="./measure-this-tab.zip" download>download Measure this tab</a> and unzip it. If permitted by IT, use Chrome or Edge → Extensions → Developer mode → Load unpacked, then select that folder. Do not bypass managed settings. Reloading the target contacts its normal services; this checker does not.</p>
+        </details>
+      </section>
+      <details id="page-grade-guide" hidden>
+        <summary>How the page grade is assigned</summary>
+        <p>Grams of CO₂e per pageview, lightest to heaviest. Each cutoff includes its upper limit.</p>
+        <ol class="grade-bands" aria-label="Page carbon grade limits in grams per pageview">
+          <li data-band="A+"><strong>A+</strong><span>≤ 0.040 g</span></li>
+          <li data-band="A"><strong>A</strong><span>≤ 0.079 g</span></li>
+          <li data-band="B"><strong>B</strong><span>≤ 0.145 g</span></li>
+          <li data-band="C"><strong>C</strong><span>≤ 0.209 g</span></li>
+          <li data-band="D"><strong>D</strong><span>≤ 0.278 g</span></li>
+          <li data-band="E"><strong>E</strong><span>≤ 0.359 g</span></li>
+          <li data-band="F"><strong>F</strong><span>&gt; 0.359 g</span></li>
+        </ol>
+        <p>We compare the unrounded estimate with the <a href="https://sustainablewebdesign.org/digital-carbon-ratings/" target="_blank" rel="noopener noreferrer">Digital Carbon Ratings</a>. Their approximate page weights and percentiles come from the June 2023 HTTP Archive crawl, not a live ranking of your page. A cached load can earn a lighter grade than a first visit. Compare like-for-like loads.</p>
+      </details>
+      <div class="outcomes">
+        <article class="outcome"><small id="state-label">Evidence</small><strong id="operational-result">—</strong><p id="operational-detail"></p></article>
+        <article class="outcome"><small id="basis-label">Calculation basis</small><strong id="confidence-result">—</strong><p id="confidence-detail"></p></article>
+        <article class="outcome"><small>Actual AWS measurement</small><strong id="flags-result">—</strong><p id="flags-detail"></p></article>
+      </div>
+      <section class="impact-areas" aria-labelledby="impact-areas-title">
+        <h2 id="impact-areas-title">Your impact breakdown</h2>
+        <div id="eco-import" hidden><button type="button" id="read-eco" class="secondary">Read EcoLogits results locally</button><p id="eco-status" role="status">Read impact fields from the selected JSON on this device.</p></div>
+        <div class="impact-grid">
+          <article class="impact-card" data-impact-key="energy-climate" aria-labelledby="impact-energy-climate-title">
+            <h3 id="impact-energy-climate-title">Energy and climate</h3>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+          </article>
+          <article class="impact-card" data-impact-key="water-use" aria-labelledby="impact-water-use-title">
+            <h3 id="impact-water-use-title">Water use</h3>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+          </article>
+          <article class="impact-card" data-impact-key="materials-ewaste" aria-labelledby="impact-materials-ewaste-title">
+            <h3 id="impact-materials-ewaste-title">Materials and e-waste</h3>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+          </article>
+          <article class="impact-card" data-impact-key="communities-place" aria-labelledby="impact-communities-place-title">
+            <h3 id="impact-communities-place-title">Communities and place</h3>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+          </article>
+          <article class="impact-card" data-impact-key="people-rights" aria-labelledby="impact-people-rights-title">
+            <h3 id="impact-people-rights-title">People and rights</h3>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+          </article>
+        </div>
+        <details id="ai-pattern" class="ai-pattern" hidden>
+          <summary>How to reduce chatbot follow-up turns</summary>
+          <p id="ai-pattern-context"></p>
+          <p>Start with <strong>“I need ___ for ___. Use this context ___. Give me ___ in this format ___.”</strong> For example, “I need a summary for a design review. Use these meeting notes. Give me three decisions and the owner of each.”</p>
+          <p>For chatbot designers, show this template before the first message and give the assistant this instruction: <strong>“Use the goal, context and format already provided. If a missing detail would change the answer, ask one focused question. Otherwise answer directly in the requested format.”</strong></p>
+          <ol>
+            <li>Define the same useful task and an acceptance or quality threshold before comparing alternatives.</li>
+            <li>Count calls, retries, tool calls and generated tokens across all attempts, including abandoned tasks. Estimate each attempt’s emissions from authorised usage records or local telemetry.</li>
+            <li>Divide total emissions by the number of tasks that met the quality threshold. Compare the two designs on that figure and the completion rate. If no task met the threshold, report that outcome and leave the per-success figure undefined.</li>
+          </ol>
+        </details>
+      </section>
+      <details class="recommendations">
+        <summary>How to collect better evidence for this source</summary>
+        <ul id="opportunities"></ul>
+      </details>
+      <details class="method">
+        <summary>How the transfer estimate is calculated</summary>
+        <p><strong>Page load:</strong> transferred bytes ÷ 1,000,000,000 × 148.2 g CO₂e/GB. The <a href="https://sustainablewebdesign.org/estimating-digital-emissions/" target="_blank" rel="noopener noreferrer">Sustainable Web Design Model v4 worked example</a> uses 0.194 operational + 0.106 embodied kWh-equivalent/GB at 494 g CO₂e/kWh. No green-hosting credit or additional cache discount is assumed. The model represents network, data centres and devices; it does not meter this page’s hardware, hosting or AI compute.</p>
+        <p><strong>Individual file:</strong> the checker retains its separate full-file transfer scenario of 358.020 g CO₂e/GB. A file is not a loaded webpage and gets no page grade.</p>
+        <ul>
+          <li>The private/local state has no published web traffic or cloud-service use measured by this page. That is not a claim of zero environmental impact.</li>
+          <li>The AWS scenario is illustrative, not an AWS measurement. Actual AWS carbon and water results require account, region, service, and usage data in the AWS Sustainability console.</li>
+          <li>A Figma or design artefact is a design-stage hypothesis; it cannot establish a component footprint by itself.</li>
+          <li>Measured energy can support an operational-carbon calculation only when its boundary, useful output, PUE, and regional grid factor are documented.</li>
+          <li>Water, materials/e-waste, land, community, privacy, and rights remain separate assessments—not adjustments to a carbon result.</li>
+        </ul>
+        <p><a href="https://developers.thegreenwebfoundation.org/co2js/models/overview/" target="_blank" rel="noopener noreferrer">Read the CO2.js model</a> · <a href="https://aws.amazon.com/sustainability/tools/console/" target="_blank" rel="noopener noreferrer">Measure actual AWS account usage</a></p>
+      </details>
+    </section>
+
+    <section class="toolkit" aria-labelledby="toolkit-title">
+      <h2 id="toolkit-title">Measurement resources</h2>
+      <p>These optional documentation links open external sites only if you choose them. No assessment data is included.</p>
+      <details class="method">
+          <summary>FairCompute EMT measurement workflow</summary>
+          <p>EMT measures process-attributed CPU/GPU operational energy on supported Linux systems. Use it for a specific workload or process, then retain the measurement boundary, period, hardware, PUE, grid factor, and useful-output count with your result.</p>
+          <pre class="emt-command"><code>target/release/emt --pid &lt;PID&gt; --duration 30 --json-out results.json</code></pre>
+          <p>EMT supports Intel/AMD x86 RAPL CPUs and NVIDIA GPUs through NVML. It is not a plug-level meter and does not measure network, storage, water, hardware lifecycle, or social impacts. <a href="https://github.com/FairCompute/energy-monitoring-tool" target="_blank" rel="noopener noreferrer">Read the FairCompute EMT repository</a>.</p>
+        </details>
+    </section>
+  </main>
+
+  <footer>AI-generated prototype. Estimates depend on the evidence and assumptions shown. Files, links and assessment results are not uploaded or stored by the checker.</footer>
+
+  <script>
+    const results = document.getElementById('results');
+    const fileInput = document.getElementById('source-file');
+    const urlInput = document.getElementById('source-url');
+    const fileName = document.getElementById('file-name');
+    const sourceStatus = document.getElementById('source-status');
+    const startReviewButton = document.getElementById('start-review');
+    const clearSource = document.getElementById('clear-source');
+
+    // Read one local EcoLogits ImpactsOutput, not arbitrary JSON or a batch.
+    function readEcoMetrics(payload) {
+      const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+      const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      if (!record(payload)) return null;
+      const wrapped = own(payload, 'impacts');
+      const data = wrapped ? payload.impacts : payload;
+      if (!record(data)) return null;
+      const units = {energy: ['kWh', 'kWh'], gwp: ['kgCO2eq', 'kg CO₂e'], wcf: ['L', 'L'], adpe: ['kgSbeq', 'kg Sb-eq'], pe: ['MJ', 'MJ']};
+      const keys = Object.keys(units);
+      const knownWarnings = new Set(['model-arch-not-released', 'model-arch-multimodal', 'model-name-fuzzy-match', 'electricity-mix-adpe-world', 'electricity-mix-pe-world', 'electricity-mix-wue-world']);
+      const knownErrors = new Set(['model-not-registered', 'zone-not-registered']);
+      const codes = (list, allowed) => [...new Set((Array.isArray(list) ? list : []).filter(record).map(x => x.code).filter(code => allowed.has(code)))];
+      const errors = codes(data.errors, knownErrors);
+      const inputKeys = keys.filter(k => own(data, k));
+      const hasMetric = inputKeys.some(k => record(data[k]) && (own(data[k], 'value') || own(data[k], 'unit')));
+      const hasPhase = ['usage', 'embodied'].some(p => record(data[p]) && keys.some(k => record(data[p][k])));
+      const hasStatus = ['errors', 'warnings', 'has_errors', 'has_warnings'].some(k => own(data, k));
+      const distinctive = inputKeys.some(k => ['gwp', 'wcf', 'adpe'].includes(k));
+      if (!(errors.length || (hasMetric && (wrapped || hasPhase || (distinctive && (inputKeys.length > 1 || hasStatus)))) ||
+          (inputKeys.length > 1 && distinctive && (hasStatus || hasPhase)) || (wrapped && hasPhase))) return null;
+      if (data.has_errors === true || (data.errors != null && (!Array.isArray(data.errors) || data.errors.length > 0))) {
+        return {rows: [], note: 'EcoLogits reported a source error' + (errors.length ? ' (' + errors.join(', ') + ')' : '') + '; estimates are unavailable for this generation.'};
+      }
+      // Reject booleans, numeric strings, reversed/negative ranges and unverified units.
+      const valid = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+      const fmt = n => n !== 0 && (n < 0.0001 || n >= 1e7)
+        ? n.toExponential(3).replace(/(\.\d*?[1-9])0+(?=e)|\.0+(?=e)/, '$1')
+        : String(Number(n.toPrecision(4)));
+      const metric = (key, group = data) => {
+        if (!record(group) || !own(group, key) || !record(group[key])) return null;
+        const {unit, value} = group[key];
+        if (unit !== units[key][0]) return null;
+        let amount;
+        if (valid(value)) amount = fmt(value);
+        else if (record(value) && valid(value.min) && valid(value.max) && value.min <= value.max) {
+          const lo = fmt(value.min), hi = fmt(value.max);
+          amount = lo === hi && value.min !== value.max ? value.min + '–' + value.max : lo + '–' + hi;
+        } else return null;
+        return amount + ' ' + units[key][1];
+      };
+      const phase = key => {
+        const entries = ['usage', 'embodied'].map(p => [p, metric(key, data[p] || null)]).filter(([,v]) => v !== null);
+        return entries.length ? ' Reported ' + key + ' phases: ' + entries.map(([p,v]) => p + ' ' + v).join('; ') + '.' : '';
+      };
+      const energy = metric('energy'), climate = metric('gwp'), water = metric('wcf');
+      const minerals = metric('adpe'), primary = metric('pe');
+      const warningCodes = codes(data.warnings, knownWarnings);
+      const warning = warningCodes.length ? ' Source warnings: ' + warningCodes.join(', ') + '.' : '';
+      const unknownWarning = (Array.isArray(data.warnings) && data.warnings.some(w => !record(w) || !knownWarnings.has(w.code))) ||
+        (data.has_warnings === true && !warningCodes.length) || (data.warnings != null && !Array.isArray(data.warnings));
+      const warnings = warning + (unknownWarning ? ' Source flagged a warning; see the original export for details.' : '');
+      if (!keys.some(k => metric(k) !== null || ['usage', 'embodied'].some(p => metric(k, data[p] || null) !== null))) {
+        return {rows: [], note: 'EcoLogits export recognized, but no valid indicator values with supported units were found. Estimates unavailable.' + warnings};
+      }
+      const rows = [
+        {title: 'Energy and climate', result: 'Final electricity ' + (energy || 'unavailable') + ' · Climate impact ' + (climate || 'unavailable') + '.',
+          method: 'The energy field includes modelled facility overhead. The gwp total includes electricity use and the generation’s share of hardware production and transport.' + phase('energy') + phase('gwp') +
+            (primary ? ' The pe field gives primary energy of ' + primary + '.' : '') + phase('pe')},
+        {title: 'Water use', result: water ? 'Water consumption: ' + water + '.' : 'Water consumption unavailable.',
+          method: 'wcf estimates operational cooling and electricity-generation water. Local watershed stress needs site evidence.' + phase('wcf')},
+        {title: 'Materials and e-waste', result: (minerals ? 'Mineral and metal depletion: ' + minerals : 'Mineral and metal depletion unavailable') + '; e-waste mass unknown.',
+          method: 'The adpe field expresses resource depletion in antimony equivalents. Estimating physical waste requires end-of-life records.' + phase('adpe')}
+      ];
+      return {rows, note: 'Modelled by EcoLogits for one generation, not metered. Totals are used once; phases are not added again. Do not reapply PUE or grid factors, or add overlapping cloud or telemetry estimates.' + warnings};
+    }
+
+    const ecoPanel = document.getElementById('eco-import');
+    const ecoButton = document.getElementById('read-eco');
+    const ecoStatus = document.getElementById('eco-status');
+    let ecoFile = null;
+    let ecoReadVersion = 0;
+
+    function resetEcoImport(file) {
+      ++ecoReadVersion;
+      ecoFile = file && (fileExtension(file) === 'json' || file.type === 'application/json') ? file : null;
+      ecoPanel.hidden = !ecoFile;
+      ecoStatus.textContent = 'If this file contains an EcoLogits export, you can read its impact fields on this device.';
+      ecoButton.textContent = 'Read EcoLogits results locally';
+      ecoButton.disabled = false;
+      delete results.dataset.view;
+      document.getElementById('result-title').textContent = 'Possible published footprint';
+    }
+
+    ecoButton.addEventListener('click', async () => {
+      if (results.dataset.view === 'inference') {
+        startReview();
+        return;
+      }
+      const file = ecoFile;
+      if (!file || file !== fileInput.files[0]) return;
+      if (file.size > 2_000_000) {
+        ecoStatus.textContent = 'Choose a JSON export under 2 MB containing one generation’s impact fields.';
+        return;
+      }
+      const version = ++ecoReadVersion;
+      ecoButton.disabled = true;
+      ecoStatus.textContent = 'Reading the impact fields locally…';
+      let parsed;
+      try {
+        parsed = readEcoMetrics(JSON.parse(await file.text()));
+      } catch {
+        parsed = { rows: [], note: 'Could not read a valid JSON record. Export the impacts object for one generation and try again.' };
+      }
+      if (version !== ecoReadVersion || file !== fileInput.files[0]) return;
+      ecoButton.disabled = false;
+      if (!parsed || !parsed.rows.length) {
+        ecoStatus.textContent = (parsed ? parsed.note : 'No EcoLogits impacts object for a single generation was found.') + ' The figures below still describe file transfer.';
+        return;
+      }
+
+      const cardKeys = {'Energy and climate': 'energy-climate', 'Water use': 'water-use', 'Materials and e-waste': 'materials-ewaste'};
+      const checks = {
+        'energy-climate': ['The model version, serving region and token counts or video settings establish the calculation inputs. Check these in your run record.', 'Give the chatbot a goal, audience and answer format up front. Compare emissions and answer quality per completed task, counting all calls and retries.'],
+        'water-use': ['Site and watershed records establish whether this water use occurs in a water-stressed area.', 'Remove duplicate generations. Compare litres per successful task using the same model and serving location.'],
+        'materials-ewaste': ['Device counts, weights and end-of-life records establish the physical e-waste associated with hardware.', 'Reuse a suitable existing output before generating another. Compare depletion per completed task using the same model and quality target.']
+      };
+      for (const {title, result, method} of parsed.rows) {
+        const key = cardKeys[title];
+        const card = results.querySelector('[data-impact-key="' + key + '"]');
+        const field = name => card.querySelector('[data-impact-field="' + name + '"]');
+        field('result').textContent = result;
+        field('derived').textContent = method;
+        field('evidence').textContent = 'Source: impact fields in the selected local EcoLogits export, per generation.';
+        field('missing').textContent = checks[key][0];
+        const action = document.createElement('li');
+        action.textContent = checks[key][1];
+        field('actions').replaceChildren(action);
+      }
+      results.dataset.view = 'inference';
+      document.getElementById('ai-pattern').hidden = false;
+      document.getElementById('ai-pattern-context').textContent = 'For conversational AI tasks, try this approach and compare the result.';
+      const setFromExport = (key, message) => {
+        const card = results.querySelector('[data-impact-key="' + key + '"]');
+        card.querySelector('[data-impact-field="evidence"]').textContent = message;
+      };
+      setFromExport('communities-place', 'A generation-level export contains no site assessment or community testimony.');
+      getImpactField('communities-place', 'derived').textContent = 'Assess this from site monitoring and local feedback on land use, noise, heat, displacement and water stress.';
+      setFromExport('people-rights', 'The impact fields supply no user-test, labour or privacy evidence.');
+      getImpactField('people-rights', 'derived').textContent = 'Assess privacy, labour and distribution of benefits from service records. Observe whether users can complete the essential task on a constrained connection.';
+      document.getElementById('result-title').textContent = 'AI inference footprint';
+      document.getElementById('result-scope').textContent = 'One generation · local EcoLogits export';
+      document.getElementById('statement').textContent = 'The five areas below describe the generation recorded in this file.';
+      ecoButton.textContent = 'Show file-transfer scenario';
+      ecoStatus.textContent = parsed.note;
+    });
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 0) return 'Size unavailable';
+      if (bytes < 1000) return `${bytes} B`;
+      const units = ['kB', 'MB', 'GB'];
+      let value = bytes / 1000;
+      let index = 0;
+      while (value >= 1000 && index < units.length - 1) {
+        value /= 1000;
+        index += 1;
+      }
+      return `${value.toFixed(value >= 10 || index === 0 ? 0 : 1)} ${units[index]}`;
+    }
+
+    function fileExtension(file) {
+      const pieces = file.name.toLowerCase().split('.');
+      return pieces.length > 1 ? pieces.pop() : '';
+    }
+
+    function localFileDetail(file, extension) {
+      const type = file.type || (extension ? `.${extension} file` : 'file type unavailable');
+      return `${formatBytes(file.size)} · ${type}. The file was not uploaded, opened, or executed.`;
+    }
+
+    function classifyFile(file) {
+      const extension = fileExtension(file);
+      const name = file.name.toLowerCase();
+      const isTelemetry = ['csv', 'json', 'txt'].includes(extension) && /(?:emt|energy|telemetry|power|joule|kwh|watt)/.test(name);
+      const isAi = /(?:^|[_.-])(ai|model|prompt|inference|token|llm|gpu|training)(?:[_.-]|$)/.test(name);
+      const sourceExtensions = ['html', 'htm', 'css', 'js', 'jsx', 'ts', 'tsx', 'json'];
+      const imageExtensions = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+      const mediaExtensions = ['mp4', 'webm', 'mov'];
+      const documentExtensions = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'txt'];
+      const details = localFileDetail(file, extension);
+
+      if (isTelemetry) {
+        return {
+          route: 'telemetry', status: 'Evidence', caption: 'candidate found',
+          scope: 'Energy telemetry candidate', sourceType: 'Telemetry export',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Measurement boundary', nextDetail: 'Confirm process, duration, hardware, useful output, and units before calculating impact.',
+          statement: 'This file looks like energy evidence, but a filename and type cannot confirm a measurement or a comparable impact level.'
+        };
+      }
+      if (extension === 'fig' || name.includes('figma') || extension === 'svg') {
+        return {
+          route: 'design', status: 'Local', caption: 'source identified',
+          scope: 'Design-stage artefact', sourceType: 'Design source',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Implementation evidence', nextDetail: 'Capture intended interactions, assets, data transfer, refresh behaviour, and expected use.',
+          statement: 'This is a design-stage input. It can frame a review, but it cannot establish a Figma-component footprint or a Low/Medium/High impact result.'
+        };
+      }
+      if (isAi) {
+        return {
+          route: 'ai', status: 'Local', caption: 'source identified',
+          scope: 'AI workload artefact', sourceType: 'AI workload input',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Runtime evidence', nextDetail: 'Record model/provider, region, hardware, retries, useful output, and measured or provider-reported energy.',
+          statement: 'This looks related to an AI workload. It is not enough to infer energy, water, carbon, or lifecycle impacts without runtime and deployment evidence.'
+        };
+      }
+      if (sourceExtensions.includes(extension)) {
+        return {
+          route: 'implementation', status: 'Local', caption: 'source identified',
+          scope: 'Implementation artefact', sourceType: 'Web / app source',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Journey evidence', nextDetail: 'Inspect payload, media, network calls, caching, and a completed useful journey in the implemented product.',
+          statement: 'This is a local implementation artefact. One file does not show page views, network transfer, hosting, runtime, or a carbon footprint.'
+        };
+      }
+      if (mediaExtensions.includes(extension)) {
+        return {
+          route: 'media', status: 'Local', caption: 'source identified',
+          scope: 'Media asset', sourceType: 'Video / animation',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Delivery evidence', nextDetail: 'Check duration, encoding, autoplay, audience, cache/CDN strategy, and completed-view frequency.',
+          statement: 'This media asset may be a delivery driver, but its local file size alone is not a per-view or whole-journey footprint.'
+        };
+      }
+      if (imageExtensions.includes(extension)) {
+        return {
+          route: 'image', status: 'Local', caption: 'source identified',
+          scope: 'Visual asset', sourceType: 'Image / graphic',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Delivery evidence', nextDetail: 'Check responsive formats, dimensions, reuse, caching, and whether the asset is necessary for the useful task.',
+          statement: 'This visual asset may affect delivered payload. Its file size is only a local cue and does not equal a product footprint.'
+        };
+      }
+      if (documentExtensions.includes(extension)) {
+        return {
+          route: 'document', status: 'Local', caption: 'source identified',
+          scope: 'Document or presentation', sourceType: 'Static document',
+          evidenceTitle: 'Local metadata', evidenceDetail: details,
+          nextTitle: 'Product evidence', nextDetail: 'Use this as context, then add a design export, implementation artefact, or runtime measurement.',
+          statement: 'This is a static document rather than a running workload. It can provide context but does not establish a digital-footprint result.'
+        };
+      }
+      return {
+        route: 'unknown', status: 'Local', caption: 'source identified',
+        scope: 'Unclassified local artefact', sourceType: 'File type not recognised',
+        evidenceTitle: 'Local metadata', evidenceDetail: details,
+        nextTitle: 'Suitable evidence', nextDetail: 'Add a design export, source asset, workload description, or energy-telemetry file for a more specific route.',
+        statement: 'The file remains local, but its type is not recognised for automated triage. No impact result has been invented.'
+      };
+    }
+
+    function parseReference(value) {
+      const trimmed = value.trim();
+      if (!trimmed || /\s/.test(trimmed) || trimmed.startsWith('/') || trimmed.includes('\\')) return null;
+      const normalised = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const parsed = new URL(normalised);
+        if (!/^https?:$/.test(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return null;
+        if (normalised !== trimmed && !parsed.hostname.includes('.') && parsed.hostname !== 'localhost' && !parsed.hostname.startsWith('[')) return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function isChatbotReferenceHost(host) {
+      const chatbotHosts = ['chatgpt.com', 'chat.openai.com', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com', 'perplexity.ai', 'poe.com'];
+      return chatbotHosts.some((candidate) => host === candidate || host.endsWith(`.${candidate}`));
+    }
+
+    function classifyUrl(value) {
+      const url = parseReference(value);
+      if (!url || !/^https?:$/.test(url.protocol)) {
+        return {
+          route: 'unknown', status: 'Check', caption: 'reference format',
+          scope: 'Reference text', sourceType: 'URL not recognised',
+          evidenceTitle: 'No URL inspected', evidenceDetail: 'Paste a complete web address (for example, https://example.com). Nothing was sent or opened.',
+          nextTitle: 'Suitable evidence', nextDetail: 'Use a local design, source, telemetry, or workload artefact if you need a more specific review route.',
+          statement: 'This does not look like a complete web URL, so no reference classification was made.'
+        };
+      }
+      const host = url.hostname.toLowerCase();
+      const isFigma = host === 'figma.com' || host.endsWith('.figma.com');
+      const chatbotReference = isChatbotReferenceHost(host);
+      const label = isFigma ? 'Figma design reference' : chatbotReference ? 'Chatbot-service reference' : 'Web / app reference';
+      return {
+        route: isFigma ? 'design' : 'reference', status: 'Reference', caption: 'not inspected',
+        scope: label, sourceType: 'Reference URL',
+        chatbotReference,
+        evidenceTitle: 'Format and host only', evidenceDetail: 'Classified locally as a reference. The URL was not opened, fetched, resolved, previewed, or shared.',
+        nextTitle: isFigma ? 'Implementation evidence' : 'Local artefact or telemetry',
+        nextDetail: isFigma
+          ? 'Add a local export or capture intended interactions, assets, data transfer, refresh behaviour, and expected use.'
+          : 'Add a local design/source artefact or runtime measurement; this reference cannot reveal hosting, traffic, or runtime behaviour.',
+        statement: chatbotReference
+          ? 'The URL matches a chatbot-service host, but remains a private local reference only. It does not establish that a prompt, call, model or output was used.'
+          : 'The URL is recorded as a private local reference only. It is not a measurement of the URL, its design, hosting, traffic, or footprint.'
+      };
+    }
+
+    function recommendationsFor(route) {
+      const common = 'Keep water, materials/e-waste, land, community, privacy, and rights as separate assessments rather than folding them into a carbon figure.';
+      const routes = {
+        capture: [
+          'Compare captures with the same browser, cache conditions and useful task. A cold first visit and a cached repeat visit answer different questions.',
+          'Use the Network panel to find the largest transfers. Right-size images or defer optional media, then record the same load again.',
+          common
+        ],
+        design: [
+          'Use the design artefact as a hypothesis, not a component-footprint claim. Record assets, interactions, data-transfer assumptions, update frequency, and intended use.',
+          'When the experience is implemented, define a useful journey and compare like-for-like payload, cache state, device, and location.',
+          common
+        ],
+        implementation: [
+          'Inspect the implemented journey for payload, media, network calls, caching, retries, and unnecessary processing; a single file cannot establish these.',
+          'Measure the actual workload or process with EMT or provider telemetry, then document PUE, regional grid factor, and useful-output count separately.',
+          common
+        ],
+        telemetry: [
+          'Validate the measurement boundary, process/PID, duration, hardware, units, and useful-output count before comparing results.',
+          'Only convert measured energy to operational carbon with documented PUE and regional grid carbon intensity; retain the calculation assumptions.',
+          common
+        ],
+        ai: [
+          'Record the model/provider, task type, input and output type or tokens, retries, region, hardware or provider energy evidence, and useful outcome.',
+          'Use EMT or provider telemetry for the workload where available. Do not infer an AI footprint from a prompt, file name, or model name alone.',
+          common
+        ],
+        media: [
+          'Review whether video is necessary for the useful task; then optimise duration, format, resolution, autoplay, caching, and delivery frequency.',
+          'Measure a representative completed journey rather than treating the local media-file size as a per-view impact.',
+          common
+        ],
+        image: [
+          'Use responsive dimensions, modern formats, caching, and only assets that support the useful task.',
+          'Check the implemented journey rather than equating a local asset file size with delivered page weight or impact.',
+          common
+        ],
+        document: [
+          'Use the document as context and add the actual design, code, workload, or telemetry evidence for a footprint assessment.',
+          'For a digital service, define the useful task and implementation boundary before assigning any qualitative level or carbon calculation.',
+          common
+        ],
+        reference: [
+          'This URL has not been opened or inspected. Treat it only as a locator, not as evidence about a product or its footprint.',
+          'Add a local design/source artefact or runtime measurement to continue the review without sending confidential information outside.',
+          common
+        ],
+        unknown: [
+          'No footprint result is assigned from an unrecognised file or reference. Add an implementation, workload, or telemetry artefact for a defensible next step.',
+          'If the artefact is sensitive, remove confidential content and retain only the local metadata or measurement boundary needed for review.',
+          common
+        ]
+      };
+      return routes[route] || routes.unknown;
+    }
+
+    // Versioned generic transfer scenario. It is deliberately not an AWS account measurement.
+    const TRANSFER_SCENARIO_MODEL = Object.freeze({
+      source: 'CO2.js Sustainable Web Design Model',
+      hostAssumption: 'unknown/non-green host',
+      factorGCO2ePerGB: 358.020,
+      bytesPerGB: 1_000_000_000,
+      unit: 'g CO₂e/GB'
+    });
+
+    function formatRawBytes(bytes) {
+      return `${bytes.toLocaleString('en-US')} raw bytes`;
+    }
+
+    const PAGE_MODEL = Object.freeze({
+      source:'Sustainable Web Design Model v4 (reference grid 494 g CO₂e/kWh)',
+      hostAssumption:'no green-hosting credit or additional cache discount',
+      factorGCO2ePerGB:148.2, bytesPerGB:1_000_000_000, unit:'g CO₂e/GB'
+    });
+    const PAGE_BANDS = [
+      ['A+', 'Ideal', 0.040], ['A', 'Great', 0.079],
+      ['B', 'Moderate', 0.145], ['C', 'Moderate', 0.209], ['D', 'Moderate', 0.278],
+      ['E', 'Heavy', 0.359], ['F', 'Failing threshold', Infinity]
+    ];
+    function gradePage(grams) {
+      if (!Number.isFinite(grams) || grams < 0) return null;
+      const [letter,label,max] = PAGE_BANDS.find(b => grams <= b[2]);
+      return {letter,label,max};
+    }
+    function formatPageGrams(grams) {
+      if (grams > 0 && grams < .0001) return '<0.0001';
+      return grams.toFixed(4);
+    }
+
+    function formatCarbon(grams) {
+      if (!Number.isFinite(grams)) return { value: '—', unit: '' };
+      if (grams === 0) return { value: '0', unit: 'g CO₂e' };
+      // Preserve a non-zero signal for small, valid files instead of rounding to 0 mg.
+      if (grams > 0 && grams < 0.000001) return { value: '<0.001', unit: 'mg CO₂e' };
+      if (grams < 0.01) return { value: Number((grams * 1000).toPrecision(3)).toString(), unit: 'mg CO₂e' };
+      if (grams < 1000) return { value: grams.toFixed(grams < 1 ? 2 : 1).replace(/\.0$/, ''), unit: 'g CO₂e' };
+      return { value: (grams / 1000).toFixed(grams < 10000 ? 2 : 1).replace(/\.0$/, ''), unit: 'kg CO₂e' };
+    }
+
+    function formatRequestCount(requests) {
+      if (!Number.isSafeInteger(requests) || requests < 0) return 'request count unavailable';
+      return `${requests.toLocaleString('en-US')} recorded request${requests === 1 ? '' : 's'}`;
+    }
+
+    // Read only a short, user-supplied aggregate; never import URL/content from a receipt.
+    function parsePageTotal(input) {
+      const s = input.trim();
+      if (s.length > 140) return null;
+      const receipt = /^DIC-PAGE\/1 bytes=(\d+) requests=(\d+) zero=(\d+)$/.exec(s);
+      if (receipt) {
+        const [bytes, requests, zero] = receipt.slice(1).map(Number);
+        if (![bytes, requests, zero].every(Number.isSafeInteger) || requests < 1 || zero > requests ||
+            (bytes === 0) !== (zero === requests) || bytes < requests - zero) return null;
+        return {bytes, requests, originLabel:'Extension totals (copied locally)',
+          basis:zero + ' of ' + requests + ' responses reported zero transferred bytes. This summary contains no URL; the checker cannot match it to the reference address.'};
+      }
+      const size = /^(\d+(?:\.\d+)?)\s*(B|kB|MB|GB|KiB|MiB|GiB)(?:\s+transferred)?$/i.exec(s);
+      if (!size) return null;
+      const unit = size[2].toLowerCase();
+      const factor = {b:1,kb:1000,mb:1000000,gb:1000000000,kib:1024,mib:1048576,gib:1073741824}[unit];
+      if (unit === 'b' && size[1].includes('.')) return null;
+      const bytes = Math.round(Number(size[1]) * factor);
+      if (!Number.isSafeInteger(bytes) || (bytes === 0 && /[1-9]/.test(size[1]))) return null;
+      return {bytes, requests:null, originLabel:'User-reported Network total',
+        basis:'Entered as ' + size[1] + ' ' + size[2] + '. Assumes one complete, unfiltered load. The displayed browser total may be rounded; cache state, requests and URL match were not independently verified.'};
+    }
+
+    function publicationScenarioFor(review, sourceOrigin, file, evidence = null) {
+      if (review.route === 'unknown' || review.status === 'Check' || sourceOrigin === 'url') return null;
+
+      const isCapture = sourceOrigin === 'capture';
+      const captureEvidence = isCapture && evidence && Number.isSafeInteger(evidence.bytes) && evidence.bytes >= 0
+        ? evidence
+        : null;
+      if (isCapture && !captureEvidence) return null;
+      if (!isCapture && (!file || !Number.isFinite(file.size) || file.size <= 0)) return null;
+
+      const rawBytes = isCapture ? captureEvidence.bytes : file.size;
+      const requestCount = isCapture && Number.isSafeInteger(captureEvidence.requests) && captureEvidence.requests >= 0
+        ? captureEvidence.requests
+        : null;
+      const basis = isCapture && typeof captureEvidence.basis === 'string' && captureEvidence.basis.trim()
+        ? captureEvidence.basis.trim()
+        : isCapture
+          ? 'Cache boundary was not supplied with this capture.'
+          : 'Selected local-file bytes; delivery cache state is not observed.';
+      const model = isCapture ? PAGE_MODEL : TRANSFER_SCENARIO_MODEL;
+      const perTransferGrams = (rawBytes / model.bytesPerGB) * model.factorGCO2ePerGB;
+      const caveats = {
+        implementation: 'This models the selected file only; dependent assets, API calls, caching, hosting compute, and user-device use are excluded.',
+        media: 'This models one full transfer of the selected media file only; playback, streaming adaptation, caching, and device use are excluded.',
+        image: 'This models one full transfer of the selected image/graphic only; page shell, responsive variants, caching, and device use are excluded.',
+        document: 'This models one full transfer of the selected document only; reader/device use and distribution behaviour are excluded.',
+        design: 'This models a possible transfer of the selected design file, not a rendered page view or a Figma-component footprint.',
+        ai: 'This models a possible transfer of the selected file, not AI inference, model training, or provider compute.',
+        telemetry: 'This models a possible transfer of the telemetry file, not the energy measured within it.',
+        unknown: 'This models a possible transfer of the selected file only; the file type is otherwise unclassified.'
+      };
+      const aggregateLabel = isCapture && captureEvidence.originLabel;
+      const bytesEvidence = aggregateLabel
+        ? aggregateLabel + ': ' + formatRawBytes(rawBytes) + (requestCount === null ? '. ' : ' across ' + formatRequestCount(requestCount) + '. ') + basis
+        : isCapture
+        ? `Observed browser capture: ${formatRawBytes(rawBytes)} across ${formatRequestCount(requestCount)}. Cache boundary: ${basis}`
+        : `Observed local-file bytes: ${formatRawBytes(rawBytes)} (${formatBytes(rawBytes)}); this is not measured delivered page weight.`;
+      const zeroTransferNote = rawBytes === 0
+        ? ' Zero transferred bytes for this functional unit do not establish zero environmental impact.'
+        : '';
+
+      return {
+        rawBytes,
+        model,
+        requestCount,
+        basis,
+        bytesStatus: isCapture ? 'observed-browser-capture' : 'observed-local-file',
+        bytesEvidence,
+        sourceAttribution: `${model.source}; ${model.hostAssumption}; ${model.factorGCO2ePerGB} ${model.unit}.`,
+        perTransferGrams,
+        perThousandGrams: perTransferGrams * 1000,
+        payload: isCapture ? `${formatRawBytes(rawBytes)} recorded load` : formatBytes(rawBytes),
+        caveat: isCapture
+          ? `This is a generic data-transfer scenario for the recorded browser load. It does not measure server energy, hosting-provider emissions, user-device energy or activity outside the recorded boundary.${zeroTransferNote}`
+          : `${caveats[review.route] || caveats.unknown}${zeroTransferNote}`,
+        isCapture,
+        isFile: !isCapture,
+        functionalUnit: isCapture ? 'recorded browser load' : 'full file transfer'
+      };
+    }
+
+    function getImpactField(key, field) {
+      return results.querySelector(`[data-impact-key="${key}"] [data-impact-field="${field}"]`);
+    }
+
+    function renderImpactCard(key, values) {
+      ['result', 'derived', 'evidence', 'missing'].forEach((field) => {
+        const target = getImpactField(key, field);
+        if (target) target.textContent = values[field];
+      });
+      const actions = getImpactField(key, 'actions');
+      if (actions) actions.replaceChildren(...values.actions.map((text) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+    }
+
+    function renderImpactAreas(review, scenario, sourceOrigin) {
+      const isUrlReference = sourceOrigin === 'url';
+      const byteEvidence = scenario
+        ? scenario.bytesEvidence
+        : isUrlReference
+          ? 'Reference URL only. It remains local and has not been opened, fetched or measured.'
+          : 'No valid raw-byte source is available. No transfer scenario is calculated.';
+      const noScenarioActions = isUrlReference
+        ? [
+            'Use the capture guide to record one completed browser load locally, including the request list and cache state.',
+            'Use a local file only for a bounded file-transfer scenario; it is not a whole-page measurement.'
+          ]
+        : [
+            'Add a local export or delivered file to create a clearly bounded transfer scenario.',
+            'Use a completed journey or workload measurement for a decision-critical comparison.'
+          ];
+
+      if (scenario) {
+        const perTransfer = formatCarbon(scenario.perTransferGrams);
+        const perThousand = formatCarbon(scenario.perThousandGrams);
+        const functionalUnit = scenario.isCapture ? 'recorded load' : 'full file transfer';
+        const thousandUnit = scenario.isCapture ? 'recorded loads' : 'full file transfers';
+        const actionItems = scenario.isCapture
+          ? [
+              'Record the same useful journey with the same browser and declared cache state; compare transferred bytes, request count and task completion.',
+              'Use the capture to find the largest transfers, then right-size assets or defer optional media and record the same load again.'
+            ]
+          : [
+              'Measure a comparable completed journey, including dependent requests and cache state, before treating this as a page-view result.',
+              review.route === 'ai' || review.chatbotReference
+                ? 'Offer a guided first prompt. Compare the number of calls and total emissions for the same completed task.'
+                : 'Resize images to their display dimensions and load optional media on demand. Repeat the task and compare transferred bytes.'
+            ];
+        renderImpactCard('energy-climate', {
+          result: `${perTransfer.value} ${perTransfer.unit} per ${functionalUnit}; ${perThousand.value} ${perThousand.unit} per 1,000 ${thousandUnit}.`,
+          derived: `${formatRawBytes(scenario.rawBytes)} ÷ ${scenario.model.bytesPerGB.toLocaleString('en-US')} bytes/GB × ${scenario.model.factorGCO2ePerGB} ${scenario.model.unit} ≈ ${perTransfer.value} ${perTransfer.unit} per ${functionalUnit}. Multiply the unrounded estimate by 1,000 for the total above.`,
+          evidence: `${scenario.bytesEvidence} Calculated for one ${functionalUnit}. Source: ${scenario.sourceAttribution}`,
+          missing: `Actual hosting/provider energy, region, traffic and user-device use remain outside this boundary. ${scenario.caveat}`,
+          actions: actionItems
+        });
+      } else {
+        renderImpactCard('energy-climate', {
+          result: isUrlReference ? 'Not measured.' : 'Transfer scenario unavailable.',
+          derived: isUrlReference
+            ? 'The pasted URL stays local and is not opened or fetched, so there are no observed transfer bytes to calculate from.'
+            : 'A valid raw-byte source is required; no carbon value is inferred from a URL label or file type.',
+          evidence: byteEvidence,
+          missing: isUrlReference
+            ? 'Observed transfer bytes, request count and cache boundary from a matching completed browser network capture.'
+            : 'Observed transfer bytes, a functional unit and a stated system boundary.',
+          actions: noScenarioActions
+        });
+      }
+
+      renderImpactCard('water-use', {
+        result: 'Not estimated from transfer size.',
+        derived: 'For on-site cooling, multiply IT electricity per task (kWh) by site water usage effectiveness (L per IT kWh). Assess electricity-generation water separately.',
+        evidence: 'This source supplies no workload energy or site water factor.',
+        missing: 'Provider, site or workload water factor; cooling/electricity boundary; serving location and watershed context.',
+        actions: [
+          'Request a documented water factor and serving-location context from the provider or site owner.',
+          'Remove duplicate compute jobs and compare litres per completed task at the same site.'
+        ]
+      });
+
+      renderImpactCard('materials-ewaste', {
+        result: 'No materials or e-waste impact inferred.',
+        derived: 'Allocate the hardware’s manufacturing impact using a documented share of its service life. For discarded equipment, use device counts and weights from end-of-life records.',
+        evidence: 'Device inventories and disposal records are unavailable here.',
+        missing: 'Supplier/LCA allocation, hardware/device lifetime, repair/reuse evidence and end-of-life handling.',
+        actions: [
+          'Request lifecycle and recovery evidence for the relevant devices, accelerators or servers.',
+          'Favour longer-lived, repairable and reusable hardware where the full service trade-off supports it.'
+        ]
+      });
+
+      renderImpactCard('communities-place', {
+        result: 'No community or place impact inferred.',
+        derived: 'Match the serving site to local monitoring and resident feedback on land use, noise, heat, water depletion and displacement.',
+        evidence: 'Site monitoring and community feedback are unavailable here.',
+        missing: 'Relevant site/supply-chain location, affected groups, local water/land conditions and community evidence.',
+        actions: [
+          'Identify the service and supply-chain locations before making community or biodiversity claims.',
+          'Engage affected groups where siting, heat, noise, water depletion or displacement could matter.'
+        ]
+      });
+
+      renderImpactCard('people-rights', {
+        result: 'Rights and low-bandwidth access burden unassessed.',
+        derived: 'No privacy, labour, benefit-distribution or connection-access conclusion is derived from a URL or file size alone.',
+        evidence: 'Privacy and labour records and low-bandwidth task tests are unavailable here.',
+        missing: 'Essential-path testing, first/repeat transfer and request count, high-latency/intermittent-network results, accessibility needs and local data-cost context.',
+        actions: [
+          'Test the essential information and task on constrained, intermittent and low-bandwidth connections.',
+          'Keep a usable low-data or offline fallback; defer non-essential media without withholding needed information.',
+          'Review privacy, data governance, labour conditions and who receives benefits or burdens separately.'
+        ]
+      });
+    }
+
+    function renderAiPattern(review) {
+      const panel = document.getElementById('ai-pattern');
+      const context = document.getElementById('ai-pattern-context');
+      const show = review.route === 'ai' || Boolean(review.chatbotReference);
+      panel.hidden = !show;
+      context.textContent = review.chatbotReference
+        ? 'This URL only matches a chatbot-service host. It was not opened, and it does not prove that a prompt, model call or output occurred.'
+        : show
+          ? 'This local artefact looks AI-related. It does not establish a prompt, model call or emissions result without authorised runtime evidence.'
+          : '';
+    }
+
+    function renderReview(review, hasReference, focusResult = true, sourceOrigin = 'url', file = null, evidence = null) {
+      const scenario = publicationScenarioFor(review, sourceOrigin, file, evidence);
+      const isUrlReference = sourceOrigin === 'url';
+      const isCapture = sourceOrigin === 'capture';
+      document.getElementById('measure-this-tab-result-link').hidden = !isUrlReference;
+      const priority = document.getElementById('priority');
+      const grade = scenario?.isCapture ? gradePage(scenario.perTransferGrams) : null;
+      const gradeGuide = document.getElementById('page-grade-guide');
+      gradeGuide.hidden = !grade;
+      for (const band of gradeGuide.querySelectorAll('[data-band]')) {
+        if (grade?.letter === band.dataset.band) band.setAttribute('aria-current','true');
+        else band.removeAttribute('aria-current');
+      }
+      results.classList.toggle('awaiting-page', isUrlReference);
+      document.getElementById('page-measure').hidden = !(isUrlReference || evidence?.originLabel);
+      const priorityLevel = document.getElementById('priority-level');
+      priority.className = 'priority neutral';
+      priorityLevel.removeAttribute('data-text');
+      document.getElementById('result-scope').textContent = review.scope;
+
+      if (isCapture) {
+        document.getElementById('result-eyebrow').textContent = 'RECORDED BROWSER NETWORK CAPTURE';
+        document.getElementById('result-title').textContent = 'Page carbon grade: ' + grade.letter + ' · ' + grade.label;
+        document.getElementById('state-label').textContent = 'Observed evidence';
+        document.getElementById('basis-label').textContent = 'Calculation basis';
+        document.getElementById('operational-result').textContent = evidence?.originLabel || (scenario ? 'Captured locally' : 'Capture not measured');
+        document.getElementById('operational-detail').textContent = scenario
+          ? `${formatRawBytes(scenario.rawBytes)} across ${formatRequestCount(scenario.requestCount)}. Cache boundary: ${scenario.basis}`
+          : 'The browser capture did not supply valid transfer evidence for a recorded load.';
+        document.getElementById('flags-result').textContent = 'Provider not identified';
+        document.getElementById('flags-detail').textContent = 'This local capture does not identify a cloud provider, hosting region, service account or server energy, so it cannot support a provider or account emissions result.';
+      } else if (isUrlReference) {
+        document.getElementById('result-eyebrow').textContent = 'PAGE FOOTPRINT · ONE LOAD';
+        document.getElementById('result-title').textContent = 'Measure the whole page load';
+        document.getElementById('state-label').textContent = 'Reference state';
+        document.getElementById('basis-label').textContent = 'Measurement status';
+        document.getElementById('operational-result').textContent = 'Reference only';
+        document.getElementById('operational-detail').textContent = 'This URL was not opened, fetched or measured. Its hosting, transferred bytes, cache state and traffic are unknown.';
+        document.getElementById('flags-result').textContent = 'Not measured';
+        document.getElementById('flags-detail').textContent = 'A pasted URL is a local reference, not evidence of an AWS, provider or page-impact result.';
+      } else {
+        document.getElementById('result-eyebrow').textContent = 'LOCAL FILE-TRANSFER SCENARIO';
+        document.getElementById('result-title').textContent = 'Local file-transfer scenario';
+        document.getElementById('state-label').textContent = 'Current local state';
+        document.getElementById('basis-label').textContent = 'Measured-size basis';
+        document.getElementById('operational-result').textContent = 'Local/private';
+        document.getElementById('operational-detail').textContent = hasReference
+          ? 'No publication or transfer was initiated by this checker. A URL reference was also kept locally and not accessed.'
+          : 'No publication or transfer was initiated by this checker. This is not a claim of zero environmental impact.';
+        document.getElementById('flags-result').textContent = 'Generic scenario only';
+        document.getElementById('flags-detail').textContent = 'Actual provider results require account-specific service, region, delivery/cache, time-period and allocation data.';
+      }
+
+      if (isCapture && scenario) document.getElementById('operational-detail').textContent = scenario.bytesEvidence;
+      if (scenario) {
+        const perTransfer = formatCarbon(scenario.perTransferGrams);
+        const perThousand = formatCarbon(scenario.perThousandGrams);
+        const unitCaption = scenario.isCapture ? 'per recorded load' : 'per full file transfer';
+        const unitPlural = scenario.isCapture ? 'recorded loads' : 'full file transfers';
+        priorityLevel.textContent = perTransfer.value;
+        document.getElementById('score-unit').textContent = perTransfer.unit;
+        document.getElementById('priority-caption').textContent = unitCaption;
+        document.getElementById('statement').textContent = scenario.isCapture
+          ? `This local capture recorded ${formatRawBytes(scenario.rawBytes)} across ${formatRequestCount(scenario.requestCount)}. The generic transfer scenario estimates ${perTransfer.value} ${perTransfer.unit} per recorded load; it does not measure hosting-provider or server energy.`
+          : `If this selected file were published and fully transferred once, the local scenario estimates ${perTransfer.value} ${perTransfer.unit}. It is a generic data-transfer scenario, not a provider or account measurement.`;
+        document.getElementById('confidence-result').textContent = `${perThousand.value} ${perThousand.unit} / 1k ${unitPlural}`;
+        document.getElementById('confidence-detail').textContent = `${scenario.bytesEvidence} ${scenario.sourceAttribution} ${scenario.caveat}`;
+      } else if (isUrlReference) {
+        priorityLevel.textContent = '—';
+        document.getElementById('score-unit').textContent = 'not measured';
+        document.getElementById('priority-caption').textContent = 'browser capture needed';
+        document.getElementById('statement').textContent = 'Score the HTML and the assets loaded with it, including images, scripts, styles, and fonts. An address alone does not tell us how many bytes the browser received.';
+        document.getElementById('confidence-result').textContent = 'Not measured';
+        document.getElementById('confidence-detail').textContent = 'No transferred bytes, request count or cache boundary are available from a pasted URL alone.';
+      } else {
+        priorityLevel.textContent = '—';
+        document.getElementById('score-unit').textContent = 'transfer size';
+        document.getElementById('priority-caption').textContent = 'needed to model';
+        document.getElementById('statement').textContent = 'An empty or unrecognised input cannot support a publication-transfer scenario.';
+        document.getElementById('confidence-result').textContent = 'Size unknown';
+        document.getElementById('confidence-detail').textContent = 'Add a local export or a completed browser network capture. The page will use local evidence only and will not upload or open it.';
+      }
+      if (isCapture && scenario) {
+        priorityLevel.textContent = grade.letter;
+        priority.className = 'priority ' + (grade.letter.startsWith('A') ? 'low' : ['B','C','D'].includes(grade.letter) ? 'medium' : 'high');
+        document.getElementById('score-unit').textContent = formatPageGrams(scenario.perTransferGrams) + ' g CO₂e';
+        document.getElementById('priority-caption').textContent = 'per page load';
+        document.getElementById('statement').textContent = formatRawBytes(scenario.rawBytes) + ' ÷ 1,000,000,000 × ' +
+          scenario.model.factorGCO2ePerGB + ' g CO₂e/GB ≈ ' + formatPageGrams(scenario.perTransferGrams) + ' g CO₂e. The grade covers the recorded page load, not unvisited pages, later interactions or actual metered emissions.' +
+          (scenario.rawBytes === 0 ? ' Zero transferred bytes do not mean zero energy use.' : '');
+      }
+      renderImpactAreas(review, scenario, sourceOrigin);
+      renderAiPattern(review);
+      document.getElementById('opportunities').replaceChildren(...recommendationsFor(review.route).map((itemText) => {
+        const item = document.createElement('li');
+        item.textContent = itemText;
+        return item;
+      }));
+      results.hidden = false;
+      results.scrollIntoView({ block: 'start' });
+      if (focusResult) document.getElementById('result-title').focus();
+    }
+
+    // Read a single unfiltered Chrome/Edge navigation export. Never fetch or render its contents.
+    function readPageCapture(payload, pastedUrl) {
+      const fail = msg => { throw new Error(msg); };
+      const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+      const log = object(payload) && (payload.log || payload);
+      if (!object(log) || !Array.isArray(log.entries) || !log.entries.length) fail('Choose a HAR with recorded page requests.');
+      if (!Array.isArray(log.pages) || log.pages.length !== 1) fail('Capture exactly one page: clear the Network panel, start recording, then reload.');
+      const page = log.pages[0];
+      if (!object(page) || typeof page.id !== 'string' || !page.id.trim() ||
+          !Number.isFinite(page.pageTimings?.onLoad) || page.pageTimings.onLoad < 0) fail('Missing page identity or completed load event. Re-export after the page has loaded.');
+      const asUrl = raw => {
+        if (typeof raw !== 'string' || !/^https?:\/\//i.test(raw.trim())) return null;
+        try { const u = new URL(raw.trim()); return u.username || u.password ? null : u; } catch { return null; }
+      };
+      const baseAddress = u => u.href.split('#')[0]; // Keep the complete path and query, including order.
+      const clientRoute = u => u?.hash && (/(?:^|\.)figma\.(?:com|site)$/i.test(u.hostname.replace(/\.$/, '')) || /^#(?:!|\/)/.test(u.hash));
+      const entries = log.entries;
+      if (entries.some(e => !object(e) || e.pageref !== page.id)) fail('Some requests have no matching page reference. Record a single fresh navigation.');
+      const documentEntries = entries.filter(e => String(e._resourceType || '').toLowerCase() === 'document');
+      const destinations = e => (Array.isArray(e.request?.headers) ? e.request.headers : [])
+        .filter(h => typeof h?.name === 'string' && h.name.toLowerCase() === 'sec-fetch-dest')
+        .map(h => typeof h.value === 'string' ? h.value.toLowerCase().trim() : '');
+      const knownFrame = e => { const d = destinations(e); return d.length > 0 && d.every(v => v === 'iframe' || v === 'frame'); };
+      if (documentEntries[0] !== entries[0] || documentEntries.slice(1).some(e => !knownFrame(e))) fail('One initial document is required. Capture the final page directly; extra navigations or unidentified frames cannot be attributed.');
+      const doc = entries[0], request = doc.request, response = doc.response;
+      const navUrl = asUrl(request?.url);
+      if (!navUrl || request.method !== 'GET' || !object(response) ||
+          !(response.status === 304 || (response.status >= 200 && response.status < 300 && ![204, 205, 206].includes(response.status)))) {
+        fail('The initial page must be a completed HTTP(S) document GET, not a redirect, failed response or partial download.');
+      }
+      const titleUrl = asUrl(page.title);
+      const dest = destinations(doc);
+      if ((titleUrl && baseAddress(titleUrl) !== baseAddress(navUrl)) ||
+          (dest.length && !dest.every(v => v === 'document')) ||
+          (!titleUrl && !dest.length)) fail('Cannot verify a top-level page navigation from this HAR. Keep its page URL or document destination header when exporting.');
+      const target = pastedUrl == null || pastedUrl === '' ? null : asUrl(pastedUrl);
+      if (pastedUrl != null && pastedUrl !== '' && !target) fail('Provide an absolute HTTP(S) page URL without embedded credentials.');
+      if ([target, titleUrl, navUrl].some(clientRoute)) fail('A browser HAR cannot verify this client-side route fragment. Capture a page with its own document URL.');
+      if (target && baseAddress(target) !== baseAddress(navUrl)) fail('The pasted address does not match the recorded document path and query.');
+      const started = Date.parse(page.startedDateTime), navStarted = Date.parse(doc.startedDateTime);
+      if (!Number.isFinite(started) || !Number.isFinite(navStarted) || Math.abs(navStarted - started) > 1000) fail('The page and navigation start times are missing or inconsistent. Record before reloading.');
+      let bytes = 0, cached = 0, zero = 0, revalidated = 0;
+      for (const e of entries) {
+        const r = e.response, duration = e.time, start = Date.parse(e.startedDateTime);
+        if (!asUrl(e.request?.url) || !Number.isFinite(start) || start < navStarted - 1 ||
+            !Number.isFinite(duration) || duration < 0 || !object(r) || !Number.isInteger(r.status) || r.status < 200 || r.status > 599 || e._error || r._error) {
+          fail('A request is incomplete, failed at transport level or is not HTTP(S). Record again without filters.');
+        }
+        if (!e._resourceType || ['websocket', 'eventsource'].includes(String(e._resourceType).toLowerCase()) || e._webSocketMessages ||
+            e._fromServiceWorker || r._fromServiceWorker || r._fetchedViaServiceWorker) fail('This capture has unclassified, streaming or service-worker requests whose full transfer cannot be verified.');
+        const size = r._transferSize;
+        if (!Number.isSafeInteger(size) || size < 0 || !Number.isSafeInteger(bytes + size)) fail('Actual transfer bytes are missing or invalid. Export a Chrome/Edge HAR with response._transferSize for every request.');
+        bytes += size;
+        if (size === 0) zero++;
+        if (r.status === 304) revalidated++;
+        if ([e, r].some(v => v._fromDiskCache === true || v._fromMemoryCache === true || v._fromCache === true || ['disk', 'memory'].includes(v._fromCache))) cached++;
+      }
+      const cache = [cached && (cached + ' marked as cached'), revalidated && (revalidated + ' revalidated (304)'), zero && (zero + ' with zero recorded bytes')].filter(Boolean);
+      return {bytes, requests: entries.length, basis: 'Single recorded page navigation; sum of browser-reported response._transferSize across all recorded HTTP(S) requests, including zero-byte entries. Cache: ' +
+        (cache.length ? cache.join('; ') : 'no explicit cache hits reported') + '. A complete, unfiltered export is assumed; uploads and activity outside the recording are excluded.'};
+    }
+
+    let reviewGeneration = 0;
+    const totalInput = document.getElementById('page-bytes-total');
+    const totalStatus = document.getElementById('page-total-status');
+    let summaryReview = null, showingAggregate = false;
+    function editPageEvidence(focus) {
+      showingAggregate = false;
+      renderReview(summaryReview, !!urlInput.value.trim(), focus, 'url');
+      guideButton.hidden = false;
+    }
+    document.getElementById('page-without-url').addEventListener('click', () => {
+      clearSource.click();
+      summaryReview = {route:'unknown', scope:'Browser measurement · no URL needed'};
+      editPageEvidence(false);
+      totalInput.focus();
+    });
+    function scorePageTotal() {
+      if (!summaryReview || fileInput.files[0]) return;
+      const evidence = parsePageTotal(totalInput.value);
+      if (!evidence) {
+        if (showingAggregate) editPageEvidence(false);
+        totalStatus.textContent = 'Use the extension’s complete measurement line or one transferred total with a unit, such as kB or MB.';
+        totalInput.setAttribute('aria-invalid','true');
+        totalInput.focus();
+        return;
+      }
+      totalInput.removeAttribute('aria-invalid');
+      totalStatus.textContent = '';
+      showingAggregate = true;
+      renderReview({route:'capture', status:'Evidence', scope:evidence.originLabel + ' · one page load',
+        chatbotReference:summaryReview.chatbotReference}, false, true, 'capture', null, evidence);
+      guideButton.hidden = true;
+    }
+    document.getElementById('score-page-total').addEventListener('click', scorePageTotal);
+    totalInput.addEventListener('keydown', e => { if (e.key === 'Enter') {e.preventDefault(); scorePageTotal();} });
+    totalInput.addEventListener('input', () => {
+      if (showingAggregate) editPageEvidence(false);
+      totalStatus.textContent = '';
+      totalInput.removeAttribute('aria-invalid');
+    });
+    const guideButton = document.getElementById('show-capture-guide');
+    guideButton.addEventListener('click', () => {
+      const guide = document.getElementById('capture-guide');
+      guide.open = true;
+      guide.querySelector('summary').focus();
+      guide.scrollIntoView({block: 'start'});
+    });
+
+    async function startReview({ focusResult = true } = {}) {
+      const file = fileInput.files && fileInput.files[0];
+      const reference = urlInput.value.trim();
+      invalidateReview();
+      const version = reviewGeneration;
+      if (!file && !reference) {
+        sourceStatus.textContent = 'Choose a local file or paste a URL before starting the review.';
+        return false;
+      }
+      if (file && fileExtension(file) === 'har') {
+        if (file.size > 25_000_000 || !file.size) {
+          sourceStatus.textContent = 'No estimate. Choose a non-empty, single-page HAR up to 25 MB.';
+          return false;
+        }
+        const address = reference ? parseReference(reference) : null;
+        if (reference && !address) {
+          sourceStatus.textContent = 'No estimate. Enter a valid page URL or clear it to review the capture alone.';
+          if (focusResult) urlInput.focus();
+          return false;
+        }
+        sourceStatus.textContent = 'Reading the network capture on this device…';
+        let payload;
+        try {
+          payload = JSON.parse(await file.text());
+        } catch {
+          if (version === reviewGeneration) sourceStatus.textContent = 'No estimate. This file is not readable HAR JSON. Export a fresh sanitized network capture.';
+          return false;
+        }
+        if (version !== reviewGeneration) return false;
+        let evidence;
+        try {
+          evidence = readPageCapture(payload, address ? address.href : '');
+        } catch (e) {
+          sourceStatus.textContent = 'No estimate. ' + e.message;
+          return false;
+        }
+        const captureReview = { route: 'capture', status: 'Evidence', scope: 'Browser network capture', chatbotReference: !!address && isChatbotReferenceHost(address.hostname) };
+        renderReview(captureReview, Boolean(reference), focusResult, 'capture', null, evidence);
+        sourceStatus.textContent = 'Capture analysed locally. The checker did not open the URL or transmit the recording.';
+        return true;
+      }
+      const review = file ? classifyFile(file) : classifyUrl(reference);
+      if (!file && review.status === 'Check') {
+        invalidateReview();
+        sourceStatus.textContent = 'Enter a web address such as example.com or choose a local file.';
+        if (focusResult) urlInput.focus();
+        return false;
+      }
+      resetEcoImport(file || null);
+      if (!file) summaryReview = review;
+      renderReview(review, Boolean(file && reference), focusResult, file ? 'file' : 'url', file || null);
+      guideButton.hidden = Boolean(file);
+      sourceStatus.textContent = 'Review created locally. No file was uploaded and no URL was opened, fetched, stored, or shared.';
+      return true;
+    }
+
+    function invalidateReview() {
+      ++reviewGeneration;
+      summaryReview = null;
+      showingAggregate = false;
+      totalInput.value = '';
+      totalInput.removeAttribute('aria-invalid');
+      totalStatus.textContent = '';
+      results.classList.remove('awaiting-page');
+      guideButton.hidden = true;
+      resetEcoImport(null);
+      results.hidden = true;
+    }
+
+    urlInput.addEventListener('input', () => {
+      invalidateReview();
+      // Editing the URL starts a URL review. Never silently reuse an old asset's size.
+      const previous = fileInput.files[0];
+      if (urlInput.value.trim() && previous && fileExtension(previous) !== 'har') {
+        fileInput.value = '';
+        fileName.textContent = 'No file selected';
+      }
+      sourceStatus.textContent = 'Select Check score to assess the updated source.';
+    });
+
+    fileInput.addEventListener('change', () => {
+      invalidateReview();
+      const file = fileInput.files && fileInput.files[0];
+      fileName.textContent = file ? file.name : 'No file selected';
+      const isCapture = file && fileExtension(file) === 'har';
+      startReviewButton.textContent = 'Check score';
+      sourceStatus.textContent = isCapture
+        ? 'Capture selected, not yet read. Select Check score to analyse the recorded transfer sizes on this device.'
+        : file
+        ? 'Local file selected. It will stay in this browser; select Check score to see its transfer estimate.'
+        : 'Choose a local file or paste a URL. Nothing is uploaded, fetched, stored, or shared.';
+    });
+
+    urlInput.addEventListener('paste', () => {
+      requestAnimationFrame(() => {
+        if (!(fileInput.files && fileInput.files[0]) && urlInput.value.trim()) {
+          startReview({ focusResult: false });
+        }
+      });
+    });
+
+    clearSource.addEventListener('click', () => {
+      fileInput.value = '';
+      urlInput.value = '';
+      startReviewButton.textContent = 'Check score';
+      fileName.textContent = 'No file selected';
+      invalidateReview();
+      sourceStatus.textContent = 'Cleared. Nothing was uploaded, fetched, stored, or shared.';
+      fileInput.focus();
+    });
+
+    startReviewButton.addEventListener('click', startReview);
+
+    urlInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') { event.preventDefault(); startReview(); }
+    });
+  </script>
+</body>
+</html>
