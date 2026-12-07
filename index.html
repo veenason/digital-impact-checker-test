@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://yellowlab.tools/api/; script-src 'sha256-I+KViW9T+uzHI7gZnzObd7NgmXb3yoXdMTLVYCQC8+M='; style-src 'sha256-L9Dpx1ykaYIpPhU1J7Y2OXNs9b650SgRs2wYZUAYR4s='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-j42fPr1dE9RbbJHi51xCk4yBvlA0jIfoX4E3pfGGssA='; style-src 'sha256-o5G9TeejU8N3Hqf062Rep/ccSaAc5E5hs1CJiTUeGNM='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta name="checker-runner-origin" content="">
+  <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <link rel="icon" href="data:,">
@@ -41,8 +43,6 @@
     button:focus-visible, a:focus-visible { outline:3px solid #111; outline-offset:3px; }
     .local-note { margin:14px 0 0; color:var(--muted); font-size:14px; line-height:1.45; }
     .public-input { display:block; width:min(100%,42em); padding:12px; margin:.45rem 0 .9rem; border:1px solid #8797b3; font:inherit; }
-    .public-consent { display:flex; align-items:baseline; gap:.6em; max-width:48em; line-height:1.45; }
-    .public-consent input { flex:none; }
     #remote-status { min-height:1.5em; }
     #local-tools { margin-top:1.5rem; padding:18px; border:1px solid var(--line); }
     #local-tools > summary { font-size:1.1rem; }
@@ -148,14 +148,13 @@
       <div role="group" aria-labelledby="review-title">
         <label for="remote-url"><strong>Public webpage address</strong></label>
         <input id="remote-url" class="public-input" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="remote-help">
-        <label class="public-consent"><input type="checkbox" id="remote-confirm" disabled autocomplete="off"><span>I confirm this exact page is public and can be sent to <strong>Yellow Lab Tools</strong>. Its report may be publicly accessible.</span></label>
-        <p class="local-note" id="remote-help">Only Check score sends the address. Yellow Lab Tools loads the page in its own desktop browser, without your sign-in or cookies. Never submit an unlisted, confidential, or login-only page. Philips, Figma, file-sharing links, and addresses with query strings or fragments belong in local mode.</p>
-        <div class="form-actions"><button id="remote-check" type="button">Check score</button><button id="remote-stop" class="secondary" type="button" hidden>Stop waiting</button><button id="use-url-locally" class="secondary" type="button" hidden>Use this link locally</button></div>
+        <p class="local-note" id="remote-help">By selecting <strong>Check score</strong>, you confirm this exact HTTPS page is public and send its address to the team runner (<strong id="runner-name">not configured</strong>). It loads the page in a fresh browser without your sign-in or cookies. Pasting alone sends nothing. Keep private, unlisted, Philips, Figma and file-sharing links in the local section. Links with query strings or fragments are local only.</p>
+        <div class="form-actions"><button id="remote-check" type="button" disabled>Check score</button><button id="remote-stop" class="secondary" type="button" hidden>Stop waiting</button><button id="use-url-locally" class="secondary" type="button" hidden>Use this link locally</button></div>
         <p id="remote-status" class="local-note" role="status" aria-live="polite">No address has been sent.</p>
-        <p class="local-note">For occasional testing: the <a href="https://github.com/YellowLabTools/YellowLabTools/wiki/Public-API" target="_blank" rel="noopener noreferrer">public measurement service</a> asks for at most 12 runs per day and 200 per month. Incomplete or redirected loads may return no grade.</p>
+        <p class="local-note">The runner returns transfer totals, not page contents. If a page is blocked or its load cannot be verified, no grade is shown.</p>
       </div>
       <details id="local-tools"><summary>Check a private link, local file, or recorded page load</summary>
-      <p class="intro">Nothing entered in this section is sent to Yellow Lab Tools. Use it for Figma, Philips, or any page you cannot share publicly.</p>
+      <p class="intro">Nothing entered in this section is sent to the runner. Use it for Figma, Philips, or any page you cannot share publicly.</p>
       <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
       <div id="source-form" role="group" aria-label="Local-only assessment">
         <div class="source-grid">
@@ -350,7 +349,7 @@
     </section>
   </main>
 
-  <footer>AI-generated test tool. GitHub Pages serves this page. Only confirmed public tests send an address to Yellow Lab Tools. Local files and private-mode inputs are not submitted. Carbon grades are modelled, not metered emissions.</footer>
+  <footer>AI-generated test tool. Only confirmed public tests send an address to the team's configured browser runner. Local files and private-mode inputs are not submitted. Carbon grades are modelled, not metered emissions.</footer>
 
   <script>
 // This gate performs string parsing only: no navigation, DNS, HTTP, storage or logging.
@@ -371,8 +370,9 @@ function publicMeasurementCandidate(raw) {
   if (!/^\/[a-z\d._~/-]*$/i.test(path) || /\/\.|\/\//.test(path)) return null;
   let url;
   try { url = new URL(address); } catch { return null; }
-  if (!['http:', 'https:'].includes(url.protocol) || url.port || url.username || url.password) return null;
+  if (url.protocol !== 'https:' || url.port || url.username || url.password) return null;
   const host = url.hostname;
+  if (protectedDomains.some(suffix => host === suffix || host.endsWith('.' + suffix))) return null;
   if (!host || host.endsWith('.') || host.length > 253 || /^[\d.]+$/.test(host)) return null;
   const labels = host.split('.');
   if (labels.length < 2 || labels.some(v => v.startsWith('xn--') || !/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/.test(v))) return null;
@@ -415,105 +415,45 @@ function publicMeasurementCandidate(raw) {
   return url.href;
 }
 
-function authorizedPublicMeasurementUrl(raw, confirmedUrl) {
-  const candidate = publicMeasurementCandidate(raw);
-  return candidate !== null && candidate === confirmedUrl ? candidate : null;
-}
-
-// Yellow Lab Tools public API: https://github.com/YellowLabTools/YellowLabTools/wiki/Public-API
-// Public, explicitly confirmed pages only. Never fetch the target or follow a provider-supplied URL.
-async function measurePublicPage(url, signal, onProgress = () => {}) {
-  const fail = message => { throw new Error(message); };
-  if (typeof url !== 'string' || !url || publicMeasurementCandidate(url) !== url) {
-    fail('This address is not eligible for public measurement. Use a local check.');
+// One confirmed public URL, one request to the team endpoint. No redirects, polls or fallbacks.
+const runnerOrigin = document.querySelector('meta[name="checker-runner-origin"]').content;
+const protectedDomains = document.querySelector('meta[name="checker-protected-domains"]').content.split(',').filter(Boolean);
+const runnerUnavailable = 'Public scoring is not configured yet. The local options below still work. No address was sent.';
+async function measurePublicPage(url, signal) {
+  if (!runnerOrigin || publicMeasurementCandidate(url) !== url) throw new Error('Public measurement unavailable. Nothing was sent.');
+  let res;
+  try {
+    res = await fetch(runnerOrigin + '/v1/measure', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url}),
+      mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', cache:'no-store', signal
+    });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new Error('Could not reach the team runner. No grade was assigned. Try later or use a local measurement.');
   }
-  const abort = () => {
-    if (signal.aborted) throw new DOMException('Measurement cancelled.', 'AbortError');
-  };
-  const delay = ms => new Promise((resolve, reject) => {
-    abort();
-    const cancel = () => { clearTimeout(timer); reject(new DOMException('Measurement cancelled.', 'AbortError')); };
-    const timer = setTimeout(() => { signal.removeEventListener('abort', cancel); resolve(); }, ms);
-    signal.addEventListener('abort', cancel, {once:true});
-  });
-  const root = 'https://yellowlab.tools/api/';
-  const getJSON = async (path, options, limit) => {
-    abort();
-    let response;
-    try {
-      response = await fetch(root + path, {
-        ...options, mode:'cors', credentials:'omit', redirect:'error',
-        referrerPolicy:'no-referrer', cache:'no-store', signal
-      });
-    } catch {
-      abort();
-      fail('Could not reach Yellow Lab Tools. Retry later or use the local checker.');
+  if (res.status === 429 || res.status === 503) throw new Error('The team runner is busy or its test limit was reached. Try later; no grade was assigned.');
+  if (res.status === 400 || res.status === 403 || res.status === 422) throw new Error('This page was blocked or its complete load could not be verified. No grade was assigned.');
+  if (res.status !== 200 || !res.body || !/^application\/json(?:\s*;|$)/i.test(res.headers.get('content-type') || ''))
+    throw new Error('The team runner did not return a verified measurement. No grade was assigned.');
+  let data;
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  try {
+    let size = 0, json = '';
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 2048) { await reader.cancel(); throw new Error(); }
+      json += decoder.decode(value,{stream:true});
     }
-    if (response.status === 429) fail('Yellow Lab Tools is rate-limiting tests. Try later or check locally.');
-    if (!response.ok || !/application\/json/i.test(response.headers.get('content-type') || '') || !response.body) {
-      fail('Yellow Lab Tools did not return a usable measurement.');
-    }
-    const reader = response.body.getReader(), decoder = new TextDecoder();
-    let readBytes = 0, text = '';
-    try {
-      for (;;) {
-        const {done, value} = await reader.read();
-        if (done) break;
-        readBytes += value.byteLength;
-        if (readBytes > limit) {
-          await reader.cancel();
-          fail('The provider report was too large to verify.');
-        }
-        text += decoder.decode(value, {stream:true});
-      }
-      return JSON.parse(text + decoder.decode());
-    } catch {
-      abort();
-      fail('The provider report could not be read or exceeded the size limit.');
-    } finally { reader.releaseLock(); }
-  };
-  onProgress('Sending the confirmed public URL to Yellow Lab Tools…');
-  // POST only once. A timeout can leave a scan running; do not create a second task automatically.
-  const run = await getJSON('runs', {method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url, device:'desktop', screenshot:false, waitForResponse:false})}, 16384);
-  const id = run?.runId;
-  if (typeof id !== 'string' || !/^[a-z0-9]{5,40}$/i.test(id)) fail('The provider did not return a valid measurement ID.');
-  let complete = false;
-  for (let i = 0; i < 32; i++) {
-    await delay(i < 2 ? 1000 : 3500);
-    const status = await getJSON('runs/' + id, {}, 32768);
-    if (status?.runId !== id || status?.params?.url !== url || status?.params?.device !== 'desktop' ||
-        status?.params?.noExternals !== false) fail('The provider returned a different or incomplete test configuration.');
-    const state = status?.status?.statusCode;
-    if (state === 'complete') { complete = true; break; }
-    if (state !== 'awaiting' && state !== 'running') fail('The provider could not complete this page load. No grade is available.');
-    onProgress(state === 'awaiting' ? 'Waiting in the public measurement queue…' : 'Measuring one desktop page load…');
-  }
-  if (!complete) fail('The public measurement timed out. Try again later or use a local measurement.');
-  onProgress('Checking the recorded transfer sizes…');
-  const report = await getJSON('results/' + id + '/toolsResults/phantomas', {}, 8 * 1024 * 1024);
-  return yellowLabPageEvidence(report, url);
-}
-
-function yellowLabPageEvidence(report, url) {
-  const fail = () => { throw new Error('The provider could not verify a complete, matching page load. No grade was assigned.'); };
-  const m = report?.metrics, rows = report?.offenders?.requests;
-  if (report?.url !== url || !m || !Number.isFinite(m.domComplete) || m.domComplete <= 0 ||
-      m.redirects !== 0 || m.blockedRequests !== 0 || m.notFound !== 0 ||
-      !/^2\d\d$/.test(String(m.statusCodesTrail)) || [204,205,206].includes(Number(m.statusCodesTrail)) ||
-      !Number.isSafeInteger(m.requests) || m.requests < 1 || !Array.isArray(rows) || rows.length !== m.requests ||
-      !rows[0] || rows[0].url !== url || rows[0].isHTML !== true || rows[0].transferedSize <= 0) fail();
-  let bytes = 0;
-  for (const r of rows) {
-    // Provider spells this "transferedSize". Its bodySize can be the larger decoded body.
-    const n = r?.transferedSize;
-    if (typeof r?.url !== 'string' || !/^https?:\/\//i.test(r.url) ||
-        r.error || r.failed || r.blocked || r.fromServiceWorker || (r.status != null && (!Number.isInteger(r.status) || r.status < 200 || r.status >= 400)) ||
-        !Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(bytes + n)) fail();
-    bytes += n;
-  }
-  return {bytes, requests:m.requests, originLabel:'Yellow Lab Tools',
-    basis:'Remote desktop browser: sum of recorded response transfer sizes for the initial document and its observed assets. No hosting lookup or extra cache discount. Region and precise cache state were not supplied; later interactions, uploads and server operations are outside this recording.'};
+    data = JSON.parse(json + decoder.decode());
+  } catch { throw new Error('Unreadable runner response. No grade was assigned.'); }
+  finally { reader.releaseLock(); }
+  if (data?.version !== 1 || !Number.isSafeInteger(data.bytes) || data.bytes < 1 ||
+      !Number.isSafeInteger(data.requests) || data.requests < 1 || data.bytes < data.requests)
+    throw new Error('Incomplete runner evidence. No grade was assigned.');
+  return {bytes:data.bytes, requests:data.requests, originLabel:'Team browser runner',
+    basis:'One fresh desktop Chromium load with an empty cache. The measured transfer covers the initial page and its observed resources; later interactions, uploads and server operations are outside the boundary.'};
 }
     const results = document.getElementById('results');
     const fileInput = document.getElementById('source-file');
@@ -523,51 +463,43 @@ function yellowLabPageEvidence(report, url) {
     const startReviewButton = document.getElementById('start-review');
     const clearSource = document.getElementById('clear-source');
     const remoteInput = document.getElementById('remote-url');
-    const remoteConfirm = document.getElementById('remote-confirm');
     const remoteCheck = document.getElementById('remote-check');
     const remoteStatus = document.getElementById('remote-status');
     const remoteStop = document.getElementById('remote-stop');
     const useLocally = document.getElementById('use-url-locally');
-    let confirmedAddress = null, currentRun = null;
+    document.getElementById('runner-name').textContent = runnerOrigin || 'not configured';
+    remoteCheck.disabled = !runnerOrigin;
+    if (!runnerOrigin) remoteStatus.textContent = runnerUnavailable;
+    let currentRun = null;
     function stopRemote() {
       if (currentRun) currentRun.abort();
       currentRun = null;
-      remoteCheck.disabled = false;
+      remoteCheck.disabled = !runnerOrigin;
       remoteStop.hidden = true;
     }
-    function resetRemoteConsent() {
+    function resetPublicTest() {
       stopRemote();
-      confirmedAddress = null;
-      remoteConfirm.checked = false;
-      remoteConfirm.disabled = !publicMeasurementCandidate(remoteInput.value);
-      useLocally.hidden = !remoteInput.value.trim() || !remoteConfirm.disabled;
+      useLocally.hidden = !remoteInput.value.trim() || (runnerOrigin && !!publicMeasurementCandidate(remoteInput.value));
     }
     function remoteEdited() {
-      resetRemoteConsent();
+      resetPublicTest();
       invalidateReview();
-      remoteStatus.textContent = !remoteInput.value.trim() ? 'No address has been sent.' :
-        remoteConfirm.disabled ? 'Local only: this address cannot be submitted. Use the private-link section below. Nothing was sent.' :
-        'Confirm this page is public, then select Check score. Nothing is sent on paste.';
+      remoteStatus.textContent = !runnerOrigin ? runnerUnavailable : !remoteInput.value.trim() ? 'No address has been sent.' :
+        !publicMeasurementCandidate(remoteInput.value) ? 'Local only: this address cannot be submitted. Use the private-link section below. Nothing was sent.' :
+        'Ready. If this exact page is public, select Check score to send it to the team runner.';
     }
     remoteInput.addEventListener('input', remoteEdited);
-    remoteConfirm.addEventListener('change', () => {
-      stopRemote();
-      confirmedAddress = remoteConfirm.checked ? publicMeasurementCandidate(remoteInput.value) : null;
-      results.hidden = true;
-      remoteStatus.textContent = confirmedAddress ? 'Ready to measure this public page.' : 'No new test will run without confirmation.';
-    });
     async function startPublicCheck() {
-      if (currentRun) return;
-      const candidate = publicMeasurementCandidate(remoteInput.value);
-      const url = remoteConfirm.checked && authorizedPublicMeasurementUrl(remoteInput.value, confirmedAddress);
+      if (currentRun || !runnerOrigin) return;
+      const url = publicMeasurementCandidate(remoteInput.value);
       if (!url) {
         results.hidden = true;
-        if (!candidate && remoteInput.value.trim()) {
-          resetRemoteConsent();
+        if (remoteInput.value.trim()) {
+          resetPublicTest();
           remoteStatus.textContent = 'Kept local. Use “Check a private link, local file, or recorded page load” below. No address was sent.';
         } else {
-          remoteStatus.textContent = candidate ? 'Confirm this exact page is public before selecting Check score.' : 'Paste a public webpage address first.';
-          (candidate ? remoteConfirm : remoteInput).focus();
+          remoteStatus.textContent = 'Paste a public HTTPS webpage address first.';
+          remoteInput.focus();
         }
         return;
       }
@@ -577,16 +509,16 @@ function yellowLabPageEvidence(report, url) {
       remoteCheck.disabled = true;
       remoteStop.hidden = false;
       let timedOut = false;
-      const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 120000);
-      const isCurrent = () => currentRun === controller && remoteConfirm.checked &&
-        authorizedPublicMeasurementUrl(remoteInput.value, confirmedAddress) === url;
+      const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 45000);
+      const isCurrent = () => currentRun === controller && publicMeasurementCandidate(remoteInput.value) === url;
       try {
-        const evidence = await measurePublicPage(url, controller.signal, msg => { if (isCurrent()) remoteStatus.textContent = msg; });
+        remoteStatus.textContent = 'Measuring one fresh public page load in the team browser…';
+        const evidence = await measurePublicPage(url, controller.signal);
         if (!isCurrent() || controller.signal.aborted) return;
         evidence.basis += ' Result received ' + new Date().toISOString().slice(0,16).replace('T',' ') + ' UTC.';
         renderReview({route:'capture',status:'Evidence',scope:'Public measurement · one remote desktop page load'},false,true,'capture',null,evidence);
         document.getElementById('page-measure').hidden = true;
-        document.getElementById('result-eyebrow').textContent = 'PUBLIC PAGE · YELLOW LAB TOOLS';
+        document.getElementById('result-eyebrow').textContent = 'PUBLIC PAGE · TEAM BROWSER RUNNER';
         document.getElementById('flags-detail').textContent = 'This public browser test did not measure the hosting provider, server energy or AI computation.';
         remoteStatus.textContent = 'Measurement complete. The grade and calculation are below.';
       } catch (err) {
@@ -598,8 +530,6 @@ function yellowLabPageEvidence(report, url) {
         clearTimeout(timeout);
         if (currentRun === controller) {
           stopRemote();
-          confirmedAddress = null;
-          remoteConfirm.checked = false;
         }
       }
     }
@@ -607,7 +537,7 @@ function yellowLabPageEvidence(report, url) {
     useLocally.addEventListener('click', () => {
       const raw = remoteInput.value;
       remoteInput.value = '';
-      resetRemoteConsent();
+      resetPublicTest();
       remoteStatus.textContent = 'Moved to the local checker. Nothing was sent.';
       document.getElementById('local-tools').open = true;
       clearSource.click();
@@ -616,17 +546,16 @@ function yellowLabPageEvidence(report, url) {
       startReview({focusResult:false});
       urlInput.focus();
     });
-    remoteInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); startPublicCheck(); } });
     remoteStop.addEventListener('click', () => {
-      resetRemoteConsent();
+      resetPublicTest();
       results.hidden = true;
-      remoteStatus.textContent = 'Stopped waiting. A public test already submitted to Yellow Lab Tools may still finish there.';
+      remoteStatus.textContent = 'Stopped waiting. No grade will be shown for this test.';
       remoteInput.focus();
     });
     document.getElementById('local-tools').addEventListener('toggle', e => {
       if (e.currentTarget.open) {
-        if (currentRun) remoteStatus.textContent = 'Stopped waiting. A submitted public test may still finish at Yellow Lab Tools.';
-        resetRemoteConsent();
+        if (currentRun) remoteStatus.textContent = 'Stopped waiting for the public test.';
+        resetPublicTest();
       }
     });
 
@@ -1520,8 +1449,8 @@ function yellowLabPageEvidence(report, url) {
 
     function invalidateReview() {
       if (currentRun) {
-        resetRemoteConsent();
-        remoteStatus.textContent = 'Switched to a local check. A public test already submitted may still finish at Yellow Lab Tools.';
+        resetPublicTest();
+        remoteStatus.textContent = 'Switched to a local check. No local inputs were sent.';
       }
       ++reviewGeneration;
       summaryReview = null;
