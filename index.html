@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-j42fPr1dE9RbbJHi51xCk4yBvlA0jIfoX4E3pfGGssA='; style-src 'sha256-o5G9TeejU8N3Hqf062Rep/ccSaAc5E5hs1CJiTUeGNM='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-cuv1raoJ8rgB/XIQ8omtyYhmoq4I1UyRGvTJsn7yGCk='; style-src 'sha256-jA5Le7iZTPPRBNn29GTeYBhPSbFBs515cY0a23isXEQ='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -44,7 +44,7 @@
     .local-note { margin:14px 0 0; color:var(--muted); font-size:14px; line-height:1.45; }
     .public-input { display:block; width:min(100%,42em); padding:12px; margin:.45rem 0 .9rem; border:1px solid #8797b3; font:inherit; }
     #remote-status { min-height:1.5em; }
-    #local-tools { margin-top:1.5rem; padding:18px; border:1px solid var(--line); }
+    #local-tools { margin-bottom:1.5rem; padding:18px; border:1px solid var(--line); }
     #local-tools > summary { font-size:1.1rem; }
     button:disabled { opacity:.6; cursor:wait; }
     #results { margin-top:26px; }
@@ -141,21 +141,9 @@
   </header>
 
   <main>
-    <section class="review" aria-labelledby="review-title">
-      <p class="eyebrow">PUBLIC PAGE TEST</p>
-      <h2 id="review-title">Measure public URL</h2>
-      <p class="intro">Get a transfer-based carbon grade for the page and the resources it loads. No extension or transfer data needed.</p>
-      <div role="group" aria-labelledby="review-title">
-        <label for="remote-url"><strong>Public webpage address</strong></label>
-        <input id="remote-url" class="public-input" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="remote-help">
-        <p class="local-note" id="remote-help">By selecting <strong>Check score</strong>, you confirm this exact HTTPS page is public and send its address to the team runner (<strong id="runner-name">not configured</strong>). It loads the page in a fresh browser without your sign-in or cookies. Pasting alone sends nothing. Keep private, unlisted, Philips, Figma and file-sharing links in the local section. Links with query strings or fragments are local only.</p>
-        <div class="form-actions"><button id="remote-check" type="button" disabled>Check score</button><button id="remote-stop" class="secondary" type="button" hidden>Stop waiting</button><button id="use-url-locally" class="secondary" type="button" hidden>Use this link locally</button></div>
-        <p id="remote-status" class="local-note" role="status" aria-live="polite">No address has been sent.</p>
-        <p class="local-note">The runner returns transfer totals, not page contents. If a page is blocked or its load cannot be verified, no grade is shown.</p>
-      </div>
-      <details id="local-tools"><summary>Check a private link, local file, or recorded page load</summary>
-      <p class="intro">Nothing entered in this section is sent to the runner. Use it for Figma, Philips, or any page you cannot share publicly.</p>
-      <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
+    <section class="review" aria-label="Digital footprint checker">
+      <details id="local-tools" open><summary>Check a private link, local file, or recorded page load</summary>
+      <p class="intro">Your file stays on this device. A reference URL is never opened or sent.</p>
       <div id="source-form" role="group" aria-label="Local-only assessment">
         <div class="source-grid">
           <label class="source-panel" for="source-file">
@@ -181,6 +169,7 @@
       </div>
       <noscript>Enable JavaScript to run the checker on your device. No input is submitted.</noscript>
       <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded, fetched, stored, or shared.</p>
+      <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
       <details id="capture-guide" class="method">
         <summary>How to measure a page with a local network capture</summary>
         <ol>
@@ -190,8 +179,8 @@
         </ol>
         <p>For Figma this measures traffic from loading the editor or prototype, not the footprint of an individual component. <a href="https://developer.chrome.com/docs/devtools/network/reference/#save-as-har" target="_blank" rel="noopener noreferrer">Chrome’s HAR export guide</a></p>
       </details>
-      <section id="measure-this-tab" class="method" aria-labelledby="measure-this-tab-title">
-        <h3 id="measure-this-tab-title">Measure a loaded tab locally</h3>
+      <details id="measure-this-tab" class="method">
+        <summary>Measure a loaded tab locally</summary>
         <p><a href="./measure-this-tab.zip" download>Download the standalone Measure this tab extension (.zip)</a>. It is not listed in the Chrome Web Store or Edge Add-ons.</p>
         <ol>
           <li>Download the ZIP and unzip it.</li>
@@ -200,8 +189,19 @@
           <li>Select <strong>Reload &amp; measure</strong>, then choose <strong>Show result</strong> once the page has loaded.</li>
         </ol>
         <p>The panel shows recorded response bytes, request count and estimated g CO₂e per load. No pasted URL or HAR export is needed. The extension does not save or transmit the URL or result; reloading still contacts the site and its usual services. The file and HAR options remain available without installing anything.</p>
-      </section>
       </details>
+      </details>
+      <p class="eyebrow">PUBLIC PAGE TEST</p>
+      <h2 id="review-title">Measure public URL</h2>
+      <p class="intro">Get a transfer-based carbon grade for the page and the resources it loads. No extension or transfer data needed.</p>
+      <div role="group" aria-labelledby="review-title">
+        <label for="remote-url"><strong>Public webpage address</strong></label>
+        <input id="remote-url" class="public-input" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="remote-help">
+        <p class="local-note" id="remote-help">By selecting <strong>Check score</strong>, you confirm this exact HTTPS page is public and send its address to the team runner (<strong id="runner-name">not configured</strong>). It loads the page in a fresh browser without your sign-in or cookies. Pasting alone sends nothing. Keep private, unlisted, Philips, Figma and file-sharing links in the local section. Links with query strings or fragments are local only.</p>
+        <div class="form-actions"><button id="remote-check" type="button" disabled>Check score</button><button id="remote-stop" class="secondary" type="button" hidden>Stop waiting</button><button id="use-url-locally" class="secondary" type="button" hidden>Use this link locally</button></div>
+        <p id="remote-status" class="local-note" role="status" aria-live="polite">No address has been sent.</p>
+        <p class="local-note">The runner returns transfer totals, not page contents. If a page is blocked or its load cannot be verified, no grade is shown.</p>
+      </div>
     </section>
 
     <section id="results" aria-labelledby="result-title" hidden>
@@ -418,7 +418,7 @@ function publicMeasurementCandidate(raw) {
 // One confirmed public URL, one request to the team endpoint. No redirects, polls or fallbacks.
 const runnerOrigin = document.querySelector('meta[name="checker-runner-origin"]').content;
 const protectedDomains = document.querySelector('meta[name="checker-protected-domains"]').content.split(',').filter(Boolean);
-const runnerUnavailable = 'Public scoring is not configured yet. The local options below still work. No address was sent.';
+const runnerUnavailable = 'Public scoring is not configured yet. The local options still work. No address was sent.';
 async function measurePublicPage(url, signal) {
   if (!runnerOrigin || publicMeasurementCandidate(url) !== url) throw new Error('Public measurement unavailable. Nothing was sent.');
   let res;
@@ -485,7 +485,7 @@ async function measurePublicPage(url, signal) {
       resetPublicTest();
       invalidateReview();
       remoteStatus.textContent = !runnerOrigin ? runnerUnavailable : !remoteInput.value.trim() ? 'No address has been sent.' :
-        !publicMeasurementCandidate(remoteInput.value) ? 'Local only: this address cannot be submitted. Use the private-link section below. Nothing was sent.' :
+        !publicMeasurementCandidate(remoteInput.value) ? 'Local only: this address cannot be submitted. Use the private-link section. Nothing was sent.' :
         'Ready. If this exact page is public, select Check score to send it to the team runner.';
     }
     remoteInput.addEventListener('input', remoteEdited);
@@ -496,7 +496,7 @@ async function measurePublicPage(url, signal) {
         results.hidden = true;
         if (remoteInput.value.trim()) {
           resetPublicTest();
-          remoteStatus.textContent = 'Kept local. Use “Check a private link, local file, or recorded page load” below. No address was sent.';
+          remoteStatus.textContent = 'Kept local. Use “Check a private link, local file, or recorded page load”. No address was sent.';
         } else {
           remoteStatus.textContent = 'Paste a public HTTPS webpage address first.';
           remoteInput.focus();
