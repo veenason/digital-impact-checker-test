@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-WIfeBH5S8tOWfu641nuD7uWi8TOoQJyLQFQZEGxMsQQ='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-x635iAQfYTYGmOhKKa7bthJdkrVBmcXlVAe1vQ/6L24='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -151,7 +151,7 @@
           <label class="source-panel" for="source-file">
             <span class="source-number">OPTION 1</span>
             <strong>Choose a local file</strong>
-            <span>Choose a browser network capture (.har) to estimate one page load, or an asset to estimate transfer of that file alone.</span>
+            <span>Choose an HTML page (.html or .htm) or a Figma local copy (.fig) for an A+–F file-transfer grade. Nothing is uploaded. For a whole page-load grade, choose a browser network capture (.har).</span>
             <input id="source-file" type="file" accept=".har,.fig,.html,.htm,.css,.js,.jsx,.ts,.tsx,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.pdf,.doc,.docx,.ppt,.pptx,.txt">
             <span id="file-name" class="file-name">No file selected</span>
           </label>
@@ -240,6 +240,12 @@
           <p>For the optional extension, <a href="./measure-this-tab.zip" download>download Measure this tab</a> and unzip it. If permitted by IT, use Chrome or Edge → Extensions → Developer mode → Load unpacked, then select that folder. Do not bypass managed settings. Reloading the target contacts its normal services; this checker does not.</p>
         </details>
       </section>
+      <details id="file-grade-guide" open hidden>
+        <summary>How the file-transfer grade is calculated</summary>
+        <p id="file-grade-working"></p>
+        <p>We use the file size reported by your browser and assume one full download without caching or compression in transit. The checker compares the unrounded estimate with these upper limits in grams of CO₂e per download: A+ ≤ 0.040; A ≤ 0.079; B ≤ 0.145; C ≤ 0.209; D ≤ 0.278; E ≤ 0.359; F above 0.359.</p>
+        <p>These are the checker’s comparison bands for files, adapted from its page grades. They are not an official file rating. Compare like files: a Figma archive and a rendered page are different things.</p>
+      </details>
       <details id="page-grade-guide" open hidden>
         <summary>How the page grade is assigned</summary>
         <p id="grade-working"></p>
@@ -351,7 +357,7 @@
       <details class="method">
         <summary>How the transfer estimate is calculated</summary>
         <p><strong>Page load:</strong> transferred bytes ÷ 1,000,000,000 × 148.2 g CO₂e/GB. The <a href="https://sustainablewebdesign.org/estimating-digital-emissions/" target="_blank" rel="noopener noreferrer">Sustainable Web Design Model v4 worked example</a> uses 0.194 operational + 0.106 embodied kWh-equivalent/GB at 494 g CO₂e/kWh. No green-hosting credit or additional cache discount is assumed. The model represents network, data centres and devices; it does not meter this page’s hardware, hosting or AI compute.</p>
-        <p><strong>Individual file:</strong> the checker retains its separate full-file transfer scenario of 358.020 g CO₂e/GB. A file is not a loaded webpage and gets no page grade.</p>
+        <p><strong>Individual file:</strong> one full download is modelled at 358.020 g CO₂e/GB. HTML and Figma files get a file-transfer grade, not a page-load grade. Other assets get a transfer estimate.</p>
         <ul>
           <li>The private/local state has no published web traffic or cloud-service use measured by this page. That is not a claim of zero environmental impact.</li>
           <li>The AWS scenario is illustrative, not an AWS measurement. Actual AWS carbon and water results require account, region, service, and usage data in the AWS Sustainability console.</li>
@@ -749,6 +755,12 @@ async function measurePublicPage(url, signal) {
     function fileExtension(file) {
       const pieces = file.name.toLowerCase().split('.');
       return pieces.length > 1 ? pieces.pop() : '';
+    }
+
+    function gradedFileType(file) {
+      if (!file) return null;
+      const extension = fileExtension(file);
+      return extension === 'fig' ? 'Figma' : ['html', 'htm'].includes(extension) ? 'HTML' : null;
     }
 
     function localFileDetail(file, extension) {
@@ -1213,10 +1225,21 @@ async function measurePublicPage(url, signal) {
       document.getElementById('measure-this-tab-result-link').hidden = !isUrlReference;
       const priority = document.getElementById('priority');
       const grade = scenario?.isCapture ? gradePage(scenario.perTransferGrams) : null;
+      const fileType = sourceOrigin === 'file' && gradedFileType(file);
+      const fileGrade = fileType && scenario ? gradePage(scenario.perTransferGrams) : null;
+      const fileGuide = document.getElementById('file-grade-guide');
+      fileGuide.hidden = !fileGrade;
+      if (fileGrade) {
+        fileGuide.open = true;
+        document.getElementById('file-grade-working').textContent = formatRawBytes(scenario.rawBytes) +
+          ' ÷ 1,000,000,000 bytes/GB × ' + scenario.model.factorGCO2ePerGB.toFixed(3) +
+          ' g CO₂e/GB ≈ ' + formatPageGrams(scenario.perTransferGrams) + ' g CO₂e for one file transfer → ' + fileGrade.letter + '.';
+      }
       const gradeGuide = document.getElementById('page-grade-guide');
       gradeGuide.hidden = !grade;
       document.getElementById('impact-boundary').textContent = grade
         ? 'Only the transfer-based climate estimate determines the page letter. Water, materials, community impacts and rights are reported separately; unknown does not mean zero.'
+        : fileGrade ? 'Only the estimated emissions for downloading this file determine the letter. Water, materials, community impacts and rights are not inferred from file size.'
         : isUrlReference ? 'No page grade: a reference URL supplies no transfer measurements. The cards explain what evidence each dimension needs.'
         : 'No page grade: a file size can describe a possible file transfer, not an entire page load. The other dimensions are not inferred from its size.';
       const working = document.getElementById('grade-working'), decision = document.getElementById('grade-decision');
@@ -1264,7 +1287,7 @@ async function measurePublicPage(url, signal) {
         document.getElementById('flags-detail').textContent = 'A pasted URL is a local reference, not evidence of an AWS, provider or page-impact result.';
       } else {
         document.getElementById('result-eyebrow').textContent = 'LOCAL FILE-TRANSFER SCENARIO';
-        document.getElementById('result-title').textContent = 'Local file-transfer scenario';
+        document.getElementById('result-title').textContent = fileGrade ? fileType + ' file-transfer grade: ' + fileGrade.letter : 'Local file-transfer scenario';
         document.getElementById('state-label').textContent = 'Current local state';
         document.getElementById('basis-label').textContent = 'Measured-size basis';
         document.getElementById('operational-result').textContent = 'Local/private';
@@ -1303,6 +1326,14 @@ async function measurePublicPage(url, signal) {
         document.getElementById('statement').textContent = 'An empty or unrecognised input cannot support a publication-transfer scenario.';
         document.getElementById('confidence-result').textContent = 'Size unknown';
         document.getElementById('confidence-detail').textContent = 'Add a local export or a completed browser network capture. The page will use local evidence only and will not upload or open it.';
+      }
+      if (fileGrade) {
+        priorityLevel.textContent = fileGrade.letter;
+        priority.className = 'priority ' + (fileGrade.letter.startsWith('A') ? 'low' : ['B','C','D'].includes(fileGrade.letter) ? 'medium' : 'high');
+        document.getElementById('score-unit').textContent = formatPageGrams(scenario.perTransferGrams) + ' g CO₂e';
+        document.getElementById('statement').textContent = fileType === 'Figma'
+          ? 'This estimates one download of the .fig file. It does not measure viewing a frame, running the prototype, or using Figma.'
+          : 'This estimates one download of the HTML file. Linked images, fonts and scripts are not loaded or counted. Use a browser capture to grade the rendered page.';
       }
       if (isCapture && scenario) {
         priorityLevel.textContent = grade.letter;
@@ -1489,6 +1520,10 @@ async function measurePublicPage(url, signal) {
         sourceStatus.textContent = 'Choose a local file or paste a URL before starting the review.';
         return false;
       }
+      if (gradedFileType(file) && !file.size) {
+        sourceStatus.textContent = 'This file is empty. Choose a non-empty HTML or Figma file to get a file-transfer grade.';
+        return false;
+      }
       if (file && fileExtension(file) === 'har') {
         if (file.size > 25_000_000 || !file.size) {
           sourceStatus.textContent = 'No estimate. Choose a non-empty, single-page HAR up to 25 MB.';
@@ -1598,6 +1633,10 @@ async function measurePublicPage(url, signal) {
       fileName.textContent = file ? file.name : 'No file selected';
       const isCapture = file && fileExtension(file) === 'har';
       startReviewButton.textContent = 'Check score';
+      if (gradedFileType(file)) {
+        startReview({focusResult: true});
+        return;
+      }
       sourceStatus.textContent = isCapture
         ? 'Capture selected, not yet read. Select Check score to analyse the recorded transfer sizes on this device.'
         : file
