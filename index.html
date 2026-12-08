@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-yhFs3TC2aD0nWyxgz+1OttwppdzD61jbGvTLD2l79XU='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-tnAJYlSdnujXIPTxRWKdiBTIS7K3ACLiPPT71t5MhUQ='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -159,18 +159,20 @@
           <label class="source-panel" for="source-url">
             <span class="source-number">OPTION 2</span>
             <strong>Paste a reference URL</strong>
-            <span>Estimate one whole page load from its recorded network traffic. The URL is optional and never fetched.</span>
+            <span>Paste a Figma frame link to recall its last measurement in this browser. New frames need a transferred total or HAR first. No link is fetched.</span>
             <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://figma.com/design/...">
           </label>
         </div>
         <div class="form-actions">
           <button id="start-review" type="button">Check score</button>
           <button id="clear-source" class="secondary" type="button">Clear</button>
+          <button id="forget-frames" class="secondary" type="button">Forget saved Figma measurements</button>
           <button id="page-without-url" class="secondary" type="button">Score a page load without a URL</button>
         </div>
       </div>
       <noscript>Enable JavaScript to run the checker on your device. No input is submitted.</noscript>
-      <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded, fetched, stored, or shared.</p>
+      <p class="local-note">Measured Figma frames are remembered in this browser profile, including after a reload. Only a hashed frame identifier, transfer totals, evidence type and save time are retained. No raw links, share tokens or files are saved. Clear resets the form; Forget removes the saved measurements.</p>
+      <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded.</p>
       <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
       <details id="capture-guide" class="method">
         <summary>How to measure a page with a local network capture</summary>
@@ -1376,6 +1378,43 @@ async function measurePublicPage(url, signal) {
         (cache.length ? cache.join('; ') : 'no explicit cache hits reported') + '. A complete, unfiltered export is assumed; uploads and activity outside the recording are excluded.'};
     }
 
+    const framePrefix = 'digital-impact-checker-test:frame:v1:';
+    let activeFrameKey = null;
+    async function frameKey(url) {
+      if (!url || !globalThis.crypto?.subtle || !['https://www.figma.com','https://figma.com'].includes(url.origin) ||
+          url.hash || url.searchParams.has('version-id') || url.searchParams.getAll('node-id').length !== 1) return null;
+      const path = /^\/(proto|design|file)\/([A-Za-z0-9]+)(?:\/[^/]*)?\/?$/.exec(url.pathname);
+      const node = /^(\d+)[:-](\d+)$/.exec(url.searchParams.get('node-id'));
+      if (!path || !node) return null;
+      const canonical = [path[1] === 'proto' ? 'viewer' : 'editor', path[2], node[1], node[2]].join('/');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+      return framePrefix + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
+    }
+    const frameSources = {har:'Browser HAR', extension:'Extension totals', manual:'User-reported Network total'};
+    function rememberFrame(key, evidence, type) {
+      if (!key) return '';
+      try {
+        localStorage.setItem(key, JSON.stringify({bytes:evidence.bytes, requests:evidence.requests, type, at:new Date().toISOString()}));
+        return ' Saved in this browser for the next time you check this frame.';
+      } catch { return ' This browser could not save the result. It is shown for this check only.'; }
+    }
+    function recallFrame(key) {
+      try {
+        const r = JSON.parse(localStorage.getItem(key));
+        if (!r || !Number.isSafeInteger(r.bytes) || r.bytes < 0 ||
+            !(r.requests === null || (Number.isSafeInteger(r.requests) && r.requests > 0)) ||
+            !Object.hasOwn(frameSources,r.type) || typeof r.at !== 'string' || !Number.isFinite(Date.parse(r.at))) return null;
+        return {bytes:r.bytes, requests:r.requests, originLabel:'Saved ' + new Date(r.at).toLocaleString(),
+          basis:frameSources[r.type] + '. Last recorded load, not a live check. ' + (r.type === 'har' ? 'Based on the captured document.' : 'The entered total was associated with this frame by the user.')};
+      } catch { return null; }
+    }
+    document.getElementById('forget-frames').addEventListener('click', () => {
+      clearSource.click();
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(framePrefix)) localStorage.removeItem(k);
+        sourceStatus.textContent = 'Saved Figma measurements removed from this browser.';
+      } catch { sourceStatus.textContent = 'Browser storage is unavailable. Use your browser’s site-data settings to remove saved measurements.'; }
+    });
     let reviewGeneration = 0;
     const totalInput = document.getElementById('page-bytes-total');
     const totalStatus = document.getElementById('page-total-status');
@@ -1406,6 +1445,7 @@ async function measurePublicPage(url, signal) {
       showingAggregate = true;
       renderReview({route:'capture', status:'Evidence', scope:evidence.originLabel + ' · one page load',
         chatbotReference:summaryReview.chatbotReference}, false, true, 'capture', null, evidence);
+      totalStatus.textContent = rememberFrame(activeFrameKey, evidence, evidence.originLabel.startsWith('Extension') ? 'extension' : 'manual').trim();
       guideButton.hidden = true;
     }
     document.getElementById('score-page-total').addEventListener('click', scorePageTotal);
@@ -1460,8 +1500,10 @@ async function measurePublicPage(url, signal) {
           return false;
         }
         const captureReview = { route: 'capture', status: 'Evidence', scope: 'Browser network capture', chatbotReference: !!address && isChatbotReferenceHost(address.hostname) };
+        const key = await frameKey(address || parseReference((payload.log || payload).entries[0].request.url));
+        if (version !== reviewGeneration) return false;
         renderReview(captureReview, Boolean(reference), focusResult, 'capture', null, evidence);
-        sourceStatus.textContent = 'Capture analysed locally. The checker did not open the URL or transmit the recording.';
+        sourceStatus.textContent = 'Capture analysed locally. The checker did not open the URL or transmit the recording.' + rememberFrame(key, evidence, 'har');
         return true;
       }
       const review = file ? classifyFile(file) : classifyUrl(reference);
@@ -1473,6 +1515,18 @@ async function measurePublicPage(url, signal) {
       }
       resetEcoImport(file || null);
       if (!file) summaryReview = review;
+      if (!file && review.route === 'design') {
+        const key = await frameKey(parseReference(reference));
+        if (version !== reviewGeneration) return false;
+        activeFrameKey = key;
+        const saved = key && recallFrame(key);
+        if (saved) {
+          renderReview({route:'capture', status:'Evidence', scope:saved.originLabel + ' · Figma page load'}, true, focusResult, 'capture', null, saved);
+          document.getElementById('result-eyebrow').textContent = 'SAVED IN THIS BROWSER · NOT A LIVE CHECK';
+          sourceStatus.textContent = 'Showing the last measurement for this frame. Enter a fresh total to replace it.';
+          return true;
+        }
+      }
       renderReview(review, Boolean(file && reference), focusResult, file ? 'file' : 'url', file || null);
       guideButton.hidden = Boolean(file);
       sourceStatus.textContent = 'Review created locally. No file was uploaded and no URL was opened, fetched, stored, or shared.';
@@ -1480,6 +1534,7 @@ async function measurePublicPage(url, signal) {
     }
 
     function invalidateReview() {
+      activeFrameKey = null;
       if (currentRun) {
         resetPublicTest();
         remoteStatus.textContent = 'Switched to a local check. No local inputs were sent.';
@@ -1517,7 +1572,7 @@ async function measurePublicPage(url, signal) {
         ? 'Capture selected, not yet read. Select Check score to analyse the recorded transfer sizes on this device.'
         : file
         ? 'Local file selected. It will stay in this browser; select Check score to see its transfer estimate.'
-        : 'Choose a local file or paste a URL. Nothing is uploaded, fetched, stored, or shared.';
+        : 'Choose a local file or paste a URL. Nothing is uploaded.';
     });
 
     urlInput.addEventListener('paste', () => {
