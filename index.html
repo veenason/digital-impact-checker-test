@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-cuv1raoJ8rgB/XIQ8omtyYhmoq4I1UyRGvTJsn7yGCk='; style-src 'sha256-jA5Le7iZTPPRBNn29GTeYBhPSbFBs515cY0a23isXEQ='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-yhFs3TC2aD0nWyxgz+1OttwppdzD61jbGvTLD2l79XU='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -51,7 +51,7 @@
     #results[hidden] { display:none; }
     .summary { display:grid; grid-template-columns:210px 1fr; gap:28px; align-items:center; padding:29px; border-top:7px solid var(--blue); background:var(--soft); }
     #results.awaiting-page .summary { grid-template-columns:1fr; }
-    #results.awaiting-page .priority, #results.awaiting-page > :not(.summary):not(#page-measure) { display:none; }
+    #results.awaiting-page .priority, #results.awaiting-page > :not(.summary):not(#page-measure):not(.impact-areas) { display:none; }
     #page-measure { padding:22px; border:1px solid var(--line); }
     #page-measure label { display:block; font-weight:700; }
     #page-measure input { width:min(100%,37em); min-height:44px; margin-top:8px; padding:10px; font:inherit; }
@@ -89,6 +89,8 @@
     .impact-card:nth-child(4) { border-top-color:var(--amber); }
     .impact-card:nth-child(5) { border-top-color:var(--green); }
     .impact-card h3 { margin:0; font-size:22px; }
+    .impact-card .parameter { line-height:1.45; color:var(--muted); font-size:14px; margin:8px 0; }
+    .impact-number { display:inline-grid; place-items:center; background:var(--navy); color:white; width:28px; height:28px; border-radius:50%; font-weight:700; margin-bottom:12px; }
     .impact-card h4 { margin:18px 0 8px; font-size:15px; }
     .impact-fields { display:grid; gap:12px; margin:16px 0 0; }
     .impact-fields > div { padding-top:12px; border-top:1px solid var(--line); }
@@ -227,8 +229,10 @@
           <p>For the optional extension, <a href="./measure-this-tab.zip" download>download Measure this tab</a> and unzip it. If permitted by IT, use Chrome or Edge → Extensions → Developer mode → Load unpacked, then select that folder. Do not bypass managed settings. Reloading the target contacts its normal services; this checker does not.</p>
         </details>
       </section>
-      <details id="page-grade-guide" hidden>
+      <details id="page-grade-guide" open hidden>
         <summary>How the page grade is assigned</summary>
+        <p id="grade-working"></p>
+        <p id="grade-decision"></p>
         <p>Grams of CO₂e per pageview, lightest to heaviest. Each cutoff includes its upper limit.</p>
         <ol class="grade-bands" aria-label="Page carbon grade limits in grams per pageview">
           <li data-band="A+"><strong>A+</strong><span>≤ 0.040 g</span></li>
@@ -247,11 +251,14 @@
         <article class="outcome"><small>Actual AWS measurement</small><strong id="flags-result">—</strong><p id="flags-detail"></p></article>
       </div>
       <section class="impact-areas" aria-labelledby="impact-areas-title">
-        <h2 id="impact-areas-title">Your impact breakdown</h2>
+        <h2 id="impact-areas-title">Five impact dimensions</h2>
+        <p id="impact-boundary"></p>
         <div id="eco-import" hidden><button type="button" id="read-eco" class="secondary">Read EcoLogits results locally</button><p id="eco-status" role="status">Read impact fields from the selected JSON on this device.</p></div>
         <div class="impact-grid">
           <article class="impact-card" data-impact-key="energy-climate" aria-labelledby="impact-energy-climate-title">
+            <span class="impact-number" aria-hidden="true">1</span>
             <h3 id="impact-energy-climate-title">Energy and climate</h3>
+            <p class="parameter">Runtime, power draw, data-centre overhead (PUE), grid carbon intensity and network energy. The page grade uses transfer bytes as a proxy; it does not meter these inputs.</p>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
               <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
@@ -262,7 +269,9 @@
             <ul class="impact-actions" data-impact-field="actions"></ul>
           </article>
           <article class="impact-card" data-impact-key="water-use" aria-labelledby="impact-water-use-title">
+            <span class="impact-number" aria-hidden="true">2</span>
             <h3 id="impact-water-use-title">Water use</h3>
+            <p class="parameter">Cooling water per workload and water stress in the local watershed.</p>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
               <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
@@ -273,7 +282,9 @@
             <ul class="impact-actions" data-impact-field="actions"></ul>
           </article>
           <article class="impact-card" data-impact-key="materials-ewaste" aria-labelledby="impact-materials-ewaste-title">
+            <span class="impact-number" aria-hidden="true">3</span>
             <h3 id="impact-materials-ewaste-title">Materials and e-waste</h3>
+            <p class="parameter">Embodied impacts, precious metals, device lifespan and end-of-life recovery.</p>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
               <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
@@ -284,7 +295,9 @@
             <ul class="impact-actions" data-impact-field="actions"></ul>
           </article>
           <article class="impact-card" data-impact-key="communities-place" aria-labelledby="impact-communities-place-title">
+            <span class="impact-number" aria-hidden="true">4</span>
             <h3 id="impact-communities-place-title">Communities and place</h3>
+            <p class="parameter">Land use, noise, heat, water depletion and displacement risks near the serving site.</p>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
               <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
@@ -295,7 +308,9 @@
             <ul class="impact-actions" data-impact-field="actions"></ul>
           </article>
           <article class="impact-card" data-impact-key="people-rights" aria-labelledby="impact-people-rights-title">
+            <span class="impact-number" aria-hidden="true">5</span>
             <h3 id="impact-people-rights-title">People and rights</h3>
+            <p class="parameter">Privacy, data use, labour conditions, fair distribution of benefits and access on low bandwidth.</p>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
               <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
@@ -689,6 +704,7 @@ async function measurePublicPage(url, signal) {
         field('actions').replaceChildren(action);
       }
       results.dataset.view = 'inference';
+      document.getElementById('impact-boundary').textContent = 'These are modelled impacts for one AI generation from your export. No A+–F page grade applies.';
       document.getElementById('ai-pattern').hidden = false;
       document.getElementById('ai-pattern-context').textContent = 'For conversational AI tasks, try this approach and compare the result.';
       const setFromExport = (key, message) => {
@@ -1188,6 +1204,22 @@ async function measurePublicPage(url, signal) {
       const grade = scenario?.isCapture ? gradePage(scenario.perTransferGrams) : null;
       const gradeGuide = document.getElementById('page-grade-guide');
       gradeGuide.hidden = !grade;
+      document.getElementById('impact-boundary').textContent = grade
+        ? 'Only the transfer-based climate estimate determines the page letter. Water, materials, community impacts and rights are reported separately; unknown does not mean zero.'
+        : isUrlReference ? 'No page grade: a reference URL supplies no transfer measurements. The cards explain what evidence each dimension needs.'
+        : 'No page grade: a file size can describe a possible file transfer, not an entire page load. The other dimensions are not inferred from its size.';
+      const working = document.getElementById('grade-working'), decision = document.getElementById('grade-decision');
+      working.textContent = ''; decision.textContent = '';
+      if (grade) {
+        gradeGuide.open = true;
+        working.textContent = scenario.bytesEvidence + ' Calculation: ' + formatRawBytes(scenario.rawBytes) + ' ÷ ' +
+          scenario.model.bytesPerGB.toLocaleString('en-US') + ' bytes/GB × ' + scenario.model.factorGCO2ePerGB +
+          ' g CO₂e/GB ≈ ' + formatPageGrams(scenario.perTransferGrams) + ' g CO₂e per pageview. ' + scenario.model.source + '; ' + scenario.model.hostAssumption + '.';
+        const i = PAGE_BANDS.findIndex(b => b[0] === grade.letter);
+        const range = (i ? 'greater than ' + PAGE_BANDS[i-1][2].toFixed(3) : '') +
+          (Number.isFinite(grade.max) ? (i ? ' and ' : '') + 'at or below ' + grade.max.toFixed(3) : '');
+        decision.textContent = 'Grade ' + grade.letter + ': the unrounded estimate is ' + range + ' g CO₂e per pageview. Only this transfer estimate sets the grade.';
+      }
       for (const band of gradeGuide.querySelectorAll('[data-band]')) {
         if (grade?.letter === band.dataset.band) band.setAttribute('aria-current','true');
         else band.removeAttribute('aria-current');
