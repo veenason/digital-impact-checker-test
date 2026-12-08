@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measure this tab</title><link rel="stylesheet" href="panel.css">
+  <script defer src="measure.js"></script><script defer src="panel.js"></script>
+</head>
+<body><main>
+  <p class="overline">DIGITAL IMPACT CHECKER · LOCAL ONLY</p>
+  <h1>Measure this tab</h1>
+  <p>Reload the inspected webpage once, wait for it to settle, then show its transfer estimate. No URL to paste or file to export.</p>
+  <div class="controls"><button type="button" id="measure">Reload &amp; measure</button><button type="button" id="finish" disabled>Show result</button><button type="button" id="clear" class="quiet" disabled>Clear</button></div>
+  <p class="note">Save any unsaved work first. Reloading contacts the site and its usual services; this extension sends nothing. Your browser's current cache settings apply.</p>
+  <section aria-labelledby="caption">
+    <p class="overline" id="caption">PAGE CARBON GRADE · ONE RECORDED LOAD</p>
+    <h2 id="score">Not measured</h2>
+    <strong id="grams"></strong>
+    <p id="status" role="status" aria-live="polite">Ready when you are.</p>
+    <div id="metrics" hidden><dl>
+      <div><dt>Recorded response bytes</dt><dd id="bytes"></dd></div>
+      <div><dt>Recorded requests</dt><dd id="requests"></dd></div>
+    </dl>
+    <p id="working"></p><p id="next"></p>
+    <label for="receipt"><strong>Use these totals in the checker</strong></label>
+    <p class="note" id="receipt-help">Select the summary, copy it, and paste it into the checker’s page-transfer field. It contains only counts, not a URL or request details. Make sure it’s from the page you want to score.</p>
+    <input id="receipt" type="text" readonly spellcheck="false" autocomplete="off" aria-describedby="receipt-help"></div>
+  </section>
+  <details><summary>What this result means</summary>
+    <p>The browser counts the document and its recorded responses, including images, scripts and styles when loaded. SWDM v4 models 0.300 kWh/GB across operational and embodied impacts, at a reference 494 g CO₂e/kWh (148.2 g CO₂e/GB). Hosting is unknown; no green-hosting or repeat-visit discount is applied. The grade describes transferred data, not actual metered energy. Later interactions and resources never requested are outside this recording.</p>
+    <p>Digital Carbon Ratings limits in g CO₂e per load, inclusive: A+ ≤ 0.040; A ≤ 0.079; B ≤ 0.145; C ≤ 0.209; D ≤ 0.278; E ≤ 0.359; F above 0.359. Labels such as “Ideal” and “Heavy” are the checker's shorthand. The grade uses the unrounded estimate.</p>
+    <p>Use the same journey, browser and cache conditions to compare designs. A cached load can transfer zero bytes and still use electricity. Server compute (including AI inference), user-device energy, water and hardware impacts are not individually measured. A Figma load describes the editor or prototype traffic, not one component.</p>
+  </details>
+  <details><summary>What stays on your device</summary><p>If you opened this tab from the checker, a local browser message returns only transfer counts to that checker tab after the measured document matches. No request log, address or grade is uploaded. Otherwise the result stays in this panel. Clear the panel to discard its displayed result.</p></details>
+  <footer>Digital Impact Checker · AI-generated tool</footer>
+</main></body></html>

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Measure this tab — Digital Impact Checker",
+  "version": "1.3.0",
+  "permissions": ["storage"],
+  "background": {"service_worker": "relay.js"},
+  "content_scripts": [{
+    "matches": ["https://veenason.github.io/digital-impact-checker-test/*"],
+    "js": ["checker-bridge.js"],
+    "run_at": "document_idle"
+  }],
+  "description": "Estimate one page load’s transfer footprint inside DevTools. No uploads, saved history or external calculator.",
+  "devtools_page": "devtools.html",
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

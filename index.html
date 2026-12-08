@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-tnAJYlSdnujXIPTxRWKdiBTIS7K3ACLiPPT71t5MhUQ='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-xi1hgf1/Bdv9rp1BSJ1f4ZUWOa/ULC2YZsllObIZmiU='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -145,7 +145,7 @@
   <main>
     <section class="review" aria-label="Digital footprint checker">
       <details id="local-tools" open><summary>Check a private link, local file, or recorded page load</summary>
-      <p class="intro">Your file stays on this device. A reference URL is never opened or sent.</p>
+      <p class="intro">Files and results stay on this device. A pasted link opens only when you choose to measure it with your local helper.</p>
       <div id="source-form" role="group" aria-label="Local-only assessment">
         <div class="source-grid">
           <label class="source-panel" for="source-file">
@@ -159,7 +159,7 @@
           <label class="source-panel" for="source-url">
             <span class="source-number">OPTION 2</span>
             <strong>Paste a reference URL</strong>
-            <span>Paste a Figma frame link to recall its last measurement in this browser. New frames need a transferred total or HAR first. No link is fetched.</span>
+            <span>Paste a Figma frame or public webpage, such as www.philips.co.in. Check score recalls a saved frame or offers a new measurement in your browser. Pasting never opens the address.</span>
             <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://figma.com/design/...">
           </label>
         </div>
@@ -197,7 +197,7 @@
       </details>
       <p class="eyebrow">PUBLIC PAGE TEST</p>
       <h2 id="review-title">Measure public URL</h2>
-      <p class="intro">Get a transfer-based carbon grade for the page and the resources it loads. No extension or transfer data needed.</p>
+      <p class="intro">For a local-only check of a public page, use <a href="#source-url">Paste a reference URL</a> above with the browser helper. The separate remote test below requires a configured runner.</p>
       <div role="group" aria-labelledby="review-title">
         <label for="remote-url"><strong>Public webpage address</strong></label>
         <input id="remote-url" class="public-input" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="remote-help">
@@ -221,7 +221,14 @@
         </div>
       </div>
       <section id="page-measure" aria-label="Page load measurement" hidden>
-        <label for="page-bytes-total">Paste the measurement from the page you loaded</label>
+        <div id="helper-flow" hidden>
+          <h3>Measure this link in your browser</h3>
+          <p>No byte count or HAR needed. Open the page with the helper, sign in if needed, and on the intended page use DevTools → <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Keep this checker tab open. The target and its usual resources load normally; no link or result is uploaded to a calculator.</p>
+          <p id="helper-setup"><a href="./measure-this-tab.zip" download>Get the Chrome/Edge helper (v1.3)</a>. Extract it and use Extensions → Load unpacked if permitted by your organization. Then reload this checker. <a href="#measure-this-tab">Installation guide</a>.</p>
+          <button type="button" id="measure-with-helper" hidden>Open and measure locally</button>
+          <p role="status" id="helper-status"></p>
+        </div>
+        <label for="page-bytes-total">Or paste an existing measurement</label>
         <p id="page-total-help">In the target page’s DevTools, open <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Copy its measurement line here. It contains only counts, not the address. No HAR export needed.</p>
         <input id="page-bytes-total" type="text" autocomplete="off" spellcheck="false" maxlength="140" aria-describedby="page-total-help page-total-status" placeholder="Measurement line or transferred total">
         <button id="score-page-total" type="button">Show page footprint</button>
@@ -1390,7 +1397,7 @@ async function measurePublicPage(url, signal) {
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
       return framePrefix + Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
     }
-    const frameSources = {har:'Browser HAR', extension:'Extension totals', manual:'User-reported Network total'};
+    const frameSources = {har:'Browser HAR', extension:'Extension totals', paired:'Paired local browser measurement', manual:'User-reported Network total'};
     function rememberFrame(key, evidence, type) {
       if (!key) return '';
       try {
@@ -1405,7 +1412,7 @@ async function measurePublicPage(url, signal) {
             !(r.requests === null || (Number.isSafeInteger(r.requests) && r.requests > 0)) ||
             !Object.hasOwn(frameSources,r.type) || typeof r.at !== 'string' || !Number.isFinite(Date.parse(r.at))) return null;
         return {bytes:r.bytes, requests:r.requests, originLabel:'Saved ' + new Date(r.at).toLocaleString(),
-          basis:frameSources[r.type] + '. Last recorded load, not a live check. ' + (r.type === 'har' ? 'Based on the captured document.' : 'The entered total was associated with this frame by the user.')};
+          basis:frameSources[r.type] + '. Last recorded load, not a live check. ' + (['har','paired'].includes(r.type) ? 'Based on the matched recorded document.' : 'The entered total was associated with this frame by the user.')};
       } catch { return null; }
     }
     document.getElementById('forget-frames').addEventListener('click', () => {
@@ -1430,7 +1437,7 @@ async function measurePublicPage(url, signal) {
       editPageEvidence(false);
       totalInput.focus();
     });
-    function scorePageTotal() {
+    function scorePageTotal(paired = false) {
       if (!summaryReview || fileInput.files[0]) return;
       const evidence = parsePageTotal(totalInput.value);
       if (!evidence) {
@@ -1441,14 +1448,20 @@ async function measurePublicPage(url, signal) {
         return;
       }
       totalInput.removeAttribute('aria-invalid');
+      const matched = paired === true && evidence.originLabel.startsWith('Extension');
+      if (matched) {
+        evidence.originLabel = 'Local browser helper';
+        evidence.basis = 'Recorded response transfers on one reload in the paired tab. The document address matched the pasted link locally; current browser cache settings applied.';
+      }
       totalStatus.textContent = '';
       showingAggregate = true;
       renderReview({route:'capture', status:'Evidence', scope:evidence.originLabel + ' · one page load',
         chatbotReference:summaryReview.chatbotReference}, false, true, 'capture', null, evidence);
-      totalStatus.textContent = rememberFrame(activeFrameKey, evidence, evidence.originLabel.startsWith('Extension') ? 'extension' : 'manual').trim();
+      totalStatus.textContent = rememberFrame(activeFrameKey, evidence, matched ? 'paired' : evidence.originLabel.startsWith('Extension') ? 'extension' : 'manual').trim();
       guideButton.hidden = true;
     }
     document.getElementById('score-page-total').addEventListener('click', scorePageTotal);
+    document.addEventListener('dic-matched-local-receipt', () => scorePageTotal(true));
     totalInput.addEventListener('keydown', e => { if (e.key === 'Enter') {e.preventDefault(); scorePageTotal();} });
     totalInput.addEventListener('input', () => {
       if (showingAggregate) editPageEvidence(false);
@@ -1514,7 +1527,14 @@ async function measurePublicPage(url, signal) {
         return false;
       }
       resetEcoImport(file || null);
-      if (!file) summaryReview = review;
+      if (!file) {
+        summaryReview = review;
+        const target = parseReference(reference);
+        if (target?.protocol === 'https:' && !target.hash) {
+          document.getElementById('helper-flow').hidden = false;
+          document.getElementById('measure-with-helper').dataset.address = target.href;
+        }
+      }
       if (!file && review.route === 'design') {
         const key = await frameKey(parseReference(reference));
         if (version !== reviewGeneration) return false;
@@ -1534,6 +1554,10 @@ async function measurePublicPage(url, signal) {
     }
 
     function invalidateReview() {
+      document.dispatchEvent(new Event('dic-reset-local'));
+      document.getElementById('helper-flow').hidden = true;
+      document.getElementById('helper-status').textContent = '';
+      delete document.getElementById('measure-with-helper').dataset.address;
       activeFrameKey = null;
       if (currentRun) {
         resetPublicTest();
