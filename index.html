@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-xi1hgf1/Bdv9rp1BSJ1f4ZUWOa/ULC2YZsllObIZmiU='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-WIfeBH5S8tOWfu641nuD7uWi8TOoQJyLQFQZEGxMsQQ='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -145,7 +145,7 @@
   <main>
     <section class="review" aria-label="Digital footprint checker">
       <details id="local-tools" open><summary>Check a private link, local file, or recorded page load</summary>
-      <p class="intro">Files and results stay on this device. A pasted link opens only when you choose to measure it with your local helper.</p>
+      <p class="intro">Files and results stay on this device. A link opens only when you choose to measure it or turn on automatic measurement on paste.</p>
       <div id="source-form" role="group" aria-label="Local-only assessment">
         <div class="source-grid">
           <label class="source-panel" for="source-file">
@@ -159,10 +159,12 @@
           <label class="source-panel" for="source-url">
             <span class="source-number">OPTION 2</span>
             <strong>Paste a reference URL</strong>
-            <span>Paste a Figma frame or public webpage, such as www.philips.co.in. Check score recalls a saved frame or offers a new measurement in your browser. Pasting never opens the address.</span>
+            <span>Paste a Figma frame or webpage, such as www.philips.co.in. With the automatic helper, Check score measures a fresh page load in this browser.</span>
             <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://figma.com/design/...">
           </label>
         </div>
+        <p id="auto-options" hidden><label><input type="checkbox" id="auto-on-paste"> Automatically open and measure each URL I paste in this field</label>. Off by default. The destination and its resources are contacted normally.</p>
+        <p role="status" id="auto-status"></p>
         <div class="form-actions">
           <button id="start-review" type="button">Check score</button>
           <button id="clear-source" class="secondary" type="button">Clear</button>
@@ -173,7 +175,7 @@
       <noscript>Enable JavaScript to run the checker on your device. No input is submitted.</noscript>
       <p class="local-note">Measured Figma frames are remembered in this browser profile, including after a reload. Only a hashed frame identifier, transfer totals, evidence type and save time are retained. No raw links, share tokens or files are saved. Clear resets the form; Forget removes the saved measurements.</p>
       <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded.</p>
-      <p class="local-note"><strong>Measure a loaded browser tab instead:</strong> <a href="./measure-this-tab.zip" download>Download Measure this tab (.zip)</a> or <a href="#measure-this-tab">view the local install and privacy guide</a>.</p>
+      <p class="local-note"><strong>One-time setup for automatic grading:</strong> <a href="./automatic-local-checker.zip" download>Download the automatic Chrome/Edge helper</a>, extract it, and use Extensions → Load unpacked if allowed by your organization. Reload this checker. This helper requires the browser’s debugger permission, attaches only to its own temporary measurement tab, and closes that tab afterwards. No HAR, response bodies or result is uploaded. Prefer not to grant debugger access? Use the <a href="#measure-this-tab">manual DevTools helper</a> or a local HAR.</p>
       <details id="capture-guide" class="method">
         <summary>How to measure a page with a local network capture</summary>
         <ol>
@@ -223,7 +225,7 @@
       <section id="page-measure" aria-label="Page load measurement" hidden>
         <div id="helper-flow" hidden>
           <h3>Measure this link in your browser</h3>
-          <p>No byte count or HAR needed. Open the page with the helper, sign in if needed, and on the intended page use DevTools → <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Keep this checker tab open. The target and its usual resources load normally; no link or result is uploaded to a calculator.</p>
+          <p>With the automatic helper, Check score starts a local measurement and returns the grade here. If a page requires sign-in, sign in at the destination yourself first, then measure its final URL. With the older manual helper, use DevTools → <strong>Measure this tab → Reload &amp; measure → Show result</strong>.</p>
           <p id="helper-setup"><a href="./measure-this-tab.zip" download>Get the Chrome/Edge helper (v1.3)</a>. Extract it and use Extensions → Load unpacked if permitted by your organization. Then reload this checker. <a href="#measure-this-tab">Installation guide</a>.</p>
           <button type="button" id="measure-with-helper" hidden>Open and measure locally</button>
           <p role="status" id="helper-status"></p>
@@ -1448,10 +1450,11 @@ async function measurePublicPage(url, signal) {
         return;
       }
       totalInput.removeAttribute('aria-invalid');
-      const matched = paired === true && evidence.originLabel.startsWith('Extension');
+      const automatic = paired === 'automatic';
+      const matched = (paired === true || automatic) && evidence.originLabel.startsWith('Extension');
       if (matched) {
         evidence.originLabel = 'Local browser helper';
-        evidence.basis = 'Recorded response transfers on one reload in the paired tab. The document address matched the pasted link locally; current browser cache settings applied.';
+        evidence.basis = automatic ? 'Measured locally in a fresh tab with HTTP caching disabled. The main document matched the pasted URL and HTTP traffic settled for at least 1.5 seconds. Excludes later interactions.' : 'Recorded response transfers on one reload in the paired tab. The document address matched the pasted link locally; current browser cache settings applied.';
       }
       totalStatus.textContent = '';
       showingAggregate = true;
@@ -1462,6 +1465,7 @@ async function measurePublicPage(url, signal) {
     }
     document.getElementById('score-page-total').addEventListener('click', scorePageTotal);
     document.addEventListener('dic-matched-local-receipt', () => scorePageTotal(true));
+    document.addEventListener('dic-auto-receipt', () => scorePageTotal('automatic'));
     totalInput.addEventListener('keydown', e => { if (e.key === 'Enter') {e.preventDefault(); scorePageTotal();} });
     totalInput.addEventListener('input', () => {
       if (showingAggregate) editPageEvidence(false);
@@ -1530,7 +1534,7 @@ async function measurePublicPage(url, signal) {
       if (!file) {
         summaryReview = review;
         const target = parseReference(reference);
-        if (target?.protocol === 'https:' && !target.hash) {
+        if (target && !target.hash && (target.protocol === 'https:' || !document.getElementById('auto-options').hidden)) {
           document.getElementById('helper-flow').hidden = false;
           document.getElementById('measure-with-helper').dataset.address = target.href;
         }
@@ -1540,16 +1544,18 @@ async function measurePublicPage(url, signal) {
         if (version !== reviewGeneration) return false;
         activeFrameKey = key;
         const saved = key && recallFrame(key);
-        if (saved) {
+        if (saved && document.getElementById('auto-options').dataset.requested !== 'yes') {
           renderReview({route:'capture', status:'Evidence', scope:saved.originLabel + ' · Figma page load'}, true, focusResult, 'capture', null, saved);
           document.getElementById('result-eyebrow').textContent = 'SAVED IN THIS BROWSER · NOT A LIVE CHECK';
           sourceStatus.textContent = 'Showing the last measurement for this frame. Enter a fresh total to replace it.';
+          document.dispatchEvent(new Event('dic-auto-ready'));
           return true;
         }
       }
       renderReview(review, Boolean(file && reference), focusResult, file ? 'file' : 'url', file || null);
       guideButton.hidden = Boolean(file);
       sourceStatus.textContent = 'Review created locally. No file was uploaded and no URL was opened, fetched, stored, or shared.';
+      document.dispatchEvent(new Event('dic-auto-ready'));
       return true;
     }
 

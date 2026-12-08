@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "125",
+  "name": "Digital Impact Checker — automatic local measurement",
+  "version": "2.0.0",
+  "description": "Measure response transfer on a checker-created tab. No external scoring service or transfer log.",
+  "permissions": ["debugger"],
+  "background": {"service_worker":"worker.js"},
+  "content_scripts": [{"matches":["https://veenason.github.io/digital-impact-checker-test/*"],"js":["bridge.js"],"run_at":"document_idle"}],
+  "content_security_policy":{"extension_pages":"default-src 'none'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'"}
+}
