@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Y8gbsiUXRG7QMk7DXhFGE8jBTFpqDA/I4us08msM5gE='; style-src 'sha256-Wm99/DtfzCxisOHYbYYKZYuz/Y9ciF+fsJTEA4mLjNY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-KdiaAJq0NICHEmCFnD4xdNqLgS83Bd40qTJ0I/nvjEk='; style-src 'sha256-Wm99/DtfzCxisOHYbYYKZYuz/Y9ciF+fsJTEA4mLjNY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -153,7 +153,7 @@
           <label class="source-panel" for="source-file">
             <span class="source-number">OPTION 1</span>
             <strong>Choose a local file</strong>
-            <span>Choose an HTML page (.html or .htm) or a Figma local copy (.fig) for an A+–F file-transfer grade. HTML source and supported Figma archive metadata are inspected locally for suggested edits. Nothing is uploaded or executed. For a whole page-load grade, choose a browser network capture (.har).</span>
+            <span>Choose an HTML page or a Figma local copy (.fig) for a file-transfer grade. This browser checks supported files for search clues and suggested edits. Nothing is uploaded or executed. For a whole page-load grade, choose a browser network capture (.har).</span>
             <input id="source-file" type="file" accept=".har,.fig,.html,.htm,.css,.js,.jsx,.ts,.tsx,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.pdf,.doc,.docx,.ppt,.pptx,.txt">
             <span id="file-name" class="file-name">No file selected</span>
           </label>
@@ -231,6 +231,24 @@
           <a id="measure-this-tab-result-link" hidden href="#measure-this-tab">Measure the loaded tab with the local extension instead</a>
         </div>
       </div>
+      <section class="storage-check" aria-labelledby="task-title">
+        <h2 id="task-title">What might one task emit?</h2>
+        <p id="task-hint">Choose a task to compare with a published study. A file or URL alone does not measure a running feature.</p>
+        <label for="task-choice">Task to compare</label>
+        <select id="task-choice">
+          <option value="">Select a task</option>
+          <option value="search">Submit a conventional web search</option>
+          <option value="shopping">Mobile shopping: launch, search, view product, add to cart</option>
+          <option value="feed">Mobile social feed: scroll for one minute</option>
+          <option value="other">Other task, in-app filter or AI search</option>
+        </select>
+        <div id="task-count-field" hidden><label for="task-count" id="task-count-label">Units per task</label>
+          <input id="task-count" type="number" min="1" max="1000000" step="1" value="1"></div>
+        <p id="task-result" role="status"></p><p id="task-method"></p>
+        <a id="task-source" hidden target="_blank" rel="noopener noreferrer"></a>
+        <p id="task-action"></p>
+        <small>Design-stage comparison only. Do not add it to the file or page grade: their boundaries differ and may overlap.</small>
+      </section>
       <section class="impact-areas" aria-labelledby="impact-areas-title">
         <h2 id="impact-areas-title">Five impact dimensions</h2>
         <p id="impact-boundary"></p><p id="file-inspection-note" role="status"></p>
@@ -428,6 +446,61 @@
     const startReviewButton = document.getElementById('start-review');
     const clearSource = document.getElementById('clear-source');
     const byId = id => document.getElementById(id);
+    /* Bundled fzstd 0.1.1, https://github.com/101arrowz/fzstd
+MIT License
+
+Copyright (c) 2020 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+    */
+    !function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(['fzstd',f]):(typeof self!='undefined'?self:this).fzstd=f()}(function(){var _e={};"use strict";var r=ArrayBuffer,t=Uint8Array,e=Uint16Array,n=Int16Array,a=Uint32Array,s=Int32Array,i=function(r,e,n){if(t.prototype.slice)return t.prototype.slice.call(r,e,n);(null==e||e<0)&&(e=0),(null==n||n>r.length)&&(n=r.length);var a=new t(n-e);return a.set(r.subarray(e,n)),a},o=function(r,e,n,a){if(t.prototype.fill)return t.prototype.fill.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;++n)r[n]=e;return r},u=function(r,e,n,a){if(t.prototype.copyWithin)return t.prototype.copyWithin.call(r,e,n,a);for((null==n||n<0)&&(n=0),(null==a||a>r.length)&&(a=r.length);n<a;)r[e++]=r[n++]};_e.ZstdErrorCode={InvalidData:0,WindowSizeTooLarge:1,InvalidBlockType:2,FSEAccuracyTooHigh:3,DistanceTooFarBack:4,UnexpectedEOF:5};var h=["invalid zstd data","window size too large (>2046MB)","invalid block type","FSE accuracy too high","match distance too far back","unexpected EOF"],f=function(r,t,e){var n=Error(t||h[r]);if(n.code=r,Error.captureStackTrace&&Error.captureStackTrace(n,f),!e)throw n;return n},l=function(r,t,e){for(var n=0,a=0;n<e;++n)a|=r[t++]<<(n<<3);return a},v=function(r,t){return(r[t]|r[t+1]<<8|r[t+2]<<16|r[t+3]<<24)>>>0},c=function(r,e){var n=r[0]|r[1]<<8|r[2]<<16;if(3126568==n&&253==r[3]){var a=r[4],i=a>>5&1,o=a>>2&1,u=3&a,h=a>>6;8&a&&f(0);var c=6-i,b=3==u?4:u,y=l(r,c,b),p=h?1<<h:i,w=l(r,c+=b,p)+(1==h&&256),g=w;if(!i){var d=1<<10+(r[5]>>3);g=d+(d>>3)*(7&r[5])}g>2145386496&&f(1);var m=new t((1==e?w||g:e?0:g)+12);return m[0]=1,m[4]=4,m[8]=8,{b:c+p,y:0,l:0,d:y,w:e&&1!=e?e:m.subarray(12),e:g,o:new s(m.buffer,0,3),u:w,c:o,m:Math.min(131072,g)}}if(25481893==(n>>4|r[3]<<20))return v(r,4)+8;f(0)},b=function(r){for(var t=0;1<<t<=r;++t);return t-1},y=function(a,s,i){var o=4+(s<<3),u=5+(15&a[s]);u>i&&f(3);for(var h=1<<u,l=h,v=-1,c=-1,y=-1,p=h,w=new r(512+(h<<2)),g=new n(w,0,256),d=new e(w,0,256),m=new e(w,512,h),z=512+(h<<1),E=new t(w,z,h),k=new t(w,z+h);v<255&&l>0;){var A=b(l+1),T=o>>3,x=(1<<A+1)-1,F=(a[T]|a[T+1]<<8|a[T+2]<<16)>>(7&o)&x,S=(1<<A)-1,B=x-l-1,I=F&S;if(I<B?(o+=A,F=I):(o+=A+1,F>S&&(F-=B)),g[++v]=--F,-1==F?(l+=F,E[--p]=v):l-=F,!F)do{var U=o>>3;c=(a[U]|a[U+1]<<8)>>(7&o)&3,o+=2,v+=c}while(3==c)}(v>255||l)&&f(0);for(var D=0,M=(h>>1)+(h>>3)+3,W=h-1,O=0;O<=v;++O){var j=g[O];if(j<1)d[O]=-j;else for(y=0;y<j;++y){E[D]=O;do{D=D+M&W}while(D>=p)}}for(D&&f(0),y=0;y<h;++y){var C=d[E[y]]++,H=k[y]=u-b(C);m[y]=(C<<H)-h}return[o+7>>3,{b:u,s:E,n:k,t:m}]},p=function(r,n){var a=0,s=-1,i=new t(292),u=r[n],h=i.subarray(0,256),l=i.subarray(256,268),v=new e(i.buffer,268);if(u<128){var c=y(r,n+1,6),p=c[1],w=c[0]<<3,g=r[n+=u];g||f(0);for(var d=0,m=0,z=p.b,E=z,k=(++n<<3)-8+b(g);!((k-=z)<w);){var A=k>>3;if(h[++s]=p.s[d+=(r[A]|r[A+1]<<8)>>(7&k)&(1<<z)-1],(k-=E)<w)break;h[++s]=p.s[m+=(r[A=k>>3]|r[A+1]<<8)>>(7&k)&(1<<E)-1],z=p.n[d],d=p.t[d],E=p.n[m],m=p.t[m]}++s>255&&f(0)}else{for(s=u-127;a<s;a+=2){var T=r[++n];h[a]=T>>4,h[a+1]=15&T}++n}var x=0;for(a=0;a<s;++a)(I=h[a])>11&&f(0),x+=I&&1<<I-1;var F=b(x)+1,S=1<<F,B=S-x;for(B&B-1&&f(0),h[s++]=b(B)+1,a=0;a<s;++a){var I;++l[h[a]=(I=h[a])&&F+1-I]}var U=new t(S<<1),D=U.subarray(0,S),M=U.subarray(S);for(v[F]=0,a=F;a>0;--a){var W=v[a];o(M,a,W,v[a-1]=W+l[a]*(1<<F-a))}for(v[0]!=S&&f(0),a=0;a<s;++a){var O=h[a];if(O){var j=v[O];o(D,a,j,v[O]=j+(1<<F-O))}}return[n,{n:M,b:F,s:D}]},w=y(new t([81,16,99,140,49,198,24,99,12,33,196,24,99,102,102,134,70,146,4]),0,6)[1],g=y(new t([33,20,196,24,99,140,33,132,16,66,8,33,132,16,66,8,33,68,68,68,68,68,68,68,68,36,9]),0,6)[1],d=y(new t([32,132,16,66,102,70,68,68,68,68,36,73,2]),0,5)[1],m=function(r,t){for(var e=r.length,n=new s(e),a=0;a<e;++a)n[a]=t,t+=1<<r[a];return n},z=new t(new s([0,0,0,0,16843009,50528770,134678020,202050057,269422093]).buffer,0,36),E=m(z,0),k=new t(new s([0,0,0,0,0,0,0,0,16843009,50528770,117769220,185207048,252579084,16]).buffer,0,53),A=m(k,3),T=function(r,t,e){var n=r.length,a=t.length,s=r[n-1],i=(1<<e.b)-1,o=-e.b;s||f(0);for(var u=0,h=e.b,l=(n<<3)-8+b(s)-h,v=-1;l>o&&v<a;){var c=l>>3;t[++v]=e.s[u=(u<<h|(r[c]|r[c+1]<<8|r[c+2]<<16)>>(7&l))&i],l-=h=e.n[u]}l==o&&v+1==a||f(0)},x=function(r,t,e){var n=6,a=t.length+3>>2,s=a<<1,i=a+s;T(r.subarray(n,n+=r[0]|r[1]<<8),t.subarray(0,a),e),T(r.subarray(n,n+=r[2]|r[3]<<8),t.subarray(a,s),e),T(r.subarray(n,n+=r[4]|r[5]<<8),t.subarray(s,i),e),T(r.subarray(n),t.subarray(i),e)},F=function(r,n,a){var s,u=n.b,h=r[u],l=h>>1&3;n.l=1&h;var v=h>>3|r[u+1]<<5|r[u+2]<<13,c=(u+=3)+v;if(1==l){if(u>=r.length)return;return n.b=u+1,a?(o(a,r[u],n.y,n.y+=v),a):o(new t(v),r[u])}if(!(c>r.length)){if(0==l)return n.b=c,a?(a.set(r.subarray(u,c),n.y),n.y+=v,a):i(r,u,c);if(2==l){var m=r[u],F=3&m,S=m>>2&3,B=m>>4,I=0,U=0;F<2?1&S?B|=r[++u]<<4|(2&S&&r[++u]<<12):B=m>>3:(U=S,S<2?(B|=(63&r[++u])<<4,I=r[u]>>6|r[++u]<<2):2==S?(B|=r[++u]<<4|(3&r[++u])<<12,I=r[u]>>2|r[++u]<<6):(B|=r[++u]<<4|(63&r[++u])<<12,I=r[u]>>6|r[++u]<<2|r[++u]<<10)),++u;var D=a?a.subarray(n.y,n.y+n.m):new t(n.m),M=D.length-B;if(0==F)D.set(r.subarray(u,u+=B),M);else if(1==F)o(D,r[u++],M);else{var W=n.h;if(2==F){var O=p(r,u);I+=u-(u=O[0]),n.h=W=O[1]}else W||f(0);(U?x:T)(r.subarray(u,u+=I),D.subarray(M),W)}var j=r[u++];if(j){255==j?j=32512+(r[u++]|r[u++]<<8):j>127&&(j=j-128<<8|r[u++]);var C=r[u++];3&C&&f(0);for(var H=[g,d,w],L=2;L>-1;--L){var Z=C>>2+(L<<1)&3;if(1==Z){var q=new t([0,0,r[u++]]);H[L]={s:q.subarray(2,3),n:q.subarray(0,1),t:new e(q.buffer,0,1),b:0}}else 2==Z?(u=(s=y(r,u,9-(1&L)))[0],H[L]=s[1]):3==Z&&(n.t||f(0),H[L]=n.t[L])}var G=n.t=H,J=G[0],K=G[1],N=G[2],P=r[c-1];P||f(0);var Q=(c<<3)-8+b(P)-N.b,R=Q>>3,V=0,X=(r[R]|r[R+1]<<8)>>(7&Q)&(1<<N.b)-1,Y=(r[R=(Q-=K.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<K.b)-1,$=(r[R=(Q-=J.b)>>3]|r[R+1]<<8)>>(7&Q)&(1<<J.b)-1;for(++j;--j;){var _=N.s[X],rr=N.n[X],tr=J.s[$],er=J.n[$],nr=K.s[Y],ar=K.n[Y],sr=1<<nr,ir=sr+((r[R=(Q-=nr)>>3]|r[R+1]<<8|r[R+2]<<16|r[R+3]<<24)>>>(7&Q)&sr-1);R=(Q-=k[tr])>>3;var or=A[tr]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<k[tr])-1);R=(Q-=z[_])>>3;var ur=E[_]+((r[R]|r[R+1]<<8|r[R+2]<<16)>>(7&Q)&(1<<z[_])-1);if(R=(Q-=rr)>>3,X=N.t[X]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<rr)-1),R=(Q-=er)>>3,$=J.t[$]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<er)-1),R=(Q-=ar)>>3,Y=K.t[Y]+((r[R]|r[R+1]<<8)>>(7&Q)&(1<<ar)-1),ir>3)n.o[2]=n.o[1],n.o[1]=n.o[0],n.o[0]=ir-=3;else{var hr=ir-(0!=ur);hr?(ir=3==hr?n.o[0]-1:n.o[hr],hr>1&&(n.o[2]=n.o[1]),n.o[1]=n.o[0],n.o[0]=ir):ir=n.o[0]}for(L=0;L<ur;++L)D[V+L]=D[M+L];M+=ur;var fr=(V+=ur)-ir;if(fr<0){var lr=-fr,vr=n.e+fr;for(lr>or&&(lr=or),L=0;L<lr;++L)D[V+L]=n.w[vr+L];V+=lr,or-=lr,fr=0}for(L=0;L<or;++L)D[V+L]=D[fr+L];V+=or}if(V!=M)for(;M<D.length;)D[V++]=D[M++];else V=D.length;a?n.y+=V:D=i(D,0,V)}else if(a){if(n.y+=B,M)for(L=0;L<B;++L)D[L]=D[M+L]}else M&&(D=i(D,M));return n.b=c,D}f(2)}},S=function(r,e){if(1==r.length)return r[0];for(var n=new t(e),a=0,s=0;a<r.length;++a){var i=r[a];n.set(i,s),s+=i.length}return n};function B(r,t){for(var e=[],n=+!t,a=0,s=0;r.length;){var i=c(r,n||t);if("object"==typeof i){for(n?(t=null,i.w.length==i.u&&(e.push(t=i.w),s+=i.u)):(e.push(t),i.e=0);!i.l;){var o=F(r,i,t);o||f(5),t?i.e=i.y:(e.push(o),s+=o.length,u(i.w,0,o.length),i.w.set(o,i.w.length-o.length))}a=i.b+4*i.c}else a=i;r=r.subarray(a)}return S(e,s)}_e.decompress=B;var I=function(){function r(r){this.ondata=r,this.c=[],this.l=0,this.z=0}return r.prototype.push=function(r,e){if("number"==typeof this.s){var n=Math.min(r.length,this.s);r=r.subarray(n),this.s-=n}var a=r.length+this.l;if(!this.s){if(e){if(!a)return void this.ondata(new t(0),!0);a<5&&f(5)}else if(a<18)return this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),"number"==typeof(this.s=c(r)))return this.push(r,e)}if("number"!=typeof this.s){if(a<(this.z||3))return e&&f(5),this.c.push(r),void(this.l=a);if(this.l&&(this.c.push(r),r=S(this.c,a),this.c=[],this.l=0),!this.z&&a<(this.z=2&r[this.s.b]?4:3+(r[this.s.b]>>3|r[this.s.b+1]<<5|r[this.s.b+2]<<13)))return e&&f(5),this.c.push(r),void(this.l=a);for(this.z=0;;){var s=F(r,this.s);if(!s){e&&f(5);var i=r.subarray(this.s.b);return this.s.b=0,this.c.push(i),void(this.l+=i.length)}if(this.ondata(s,!1),u(this.s.w,0,s.length),this.s.w.set(s,this.s.w.length-s.length),this.s.l){var o=r.subarray(this.s.b);return this.s=4*this.s.c,void this.push(o,e)}}}else e&&f(5)},r}();_e.Decompress=I;return _e})
+    const taskStudies = {
+      search: {rate:0.2, unit:'g CO₂', count:'Submitted web queries per completed task', basis:'submitted web query',
+        method:'Google estimated emissions from serving an average web query in 2009. This historical comparison does not measure your search, include the full user journey, or describe modern AI search.',
+        action:'Avoid redundant requests while typing. Replay a successful search in the implemented product and count actual queries, including retries.',
+        source:'Google · Powering a Google search (2009)', url:'https://googleblog.blogspot.com/2009/01/powering-google-search.html'},
+      shopping: {rate:0.81, unit:'g CO₂e', count:'Complete shopping journeys per task', basis:'complete shopping journey',
+        method:'Greenspector’s 2023 mean across ten French retail apps, including Carrefour and Amazon: launch, wait, search, view a product, add to cart and wait; no payment. Galaxy Note 8, Android 9, Wi-Fi, about 118 seconds. Amazon’s tested journey was about three times Carrefour’s; the mean is not either app’s individual result.',
+        action:'Compare the same start and end points on the same phone and network. Defer product images that are not yet visible.',
+        source:'Greenspector · Mobile commerce study (2023)', url:'https://greenspector.com/ressources/blog/empreinte-environnementale-applications-websites-mcommerce/'},
+      feed: {rate:1.549, unit:'g CO₂e', count:'Minutes of active feed scrolling per task', basis:'minute of scrolling',
+        method:'Greenspector modelled one minute of Instagram news-feed scrolling in 2020 (app version 148). Device energy and data transfer informed the projection. Scaling assumes similar content and activity; it is not a general mobile-app rate.',
+        action:'Test the same feed with autoplay off and right-sized media. Compare equal viewing time and content.',
+        source:'Greenspector · Instagram feature study (2020)', url:'https://greenspector.com/en/resources/blog/6168-2/'}
+    };
+    function renderTask(){
+      const k=byId('task-choice').value, s=taskStudies[k], input=byId('task-count'), n=input.valueAsNumber;
+      byId('task-count-field').hidden=!s;
+      byId('task-result').textContent=!s ? (k ? 'Not estimated: no comparable benchmark for this task.' : '') :
+        input.validity.valid && Number.isSafeInteger(n) && n>0
+          ? 'Illustrative estimate: ≈ '+Number((s.rate*n).toPrecision(8))+' '+s.unit+' per completed task ('+n+' × '+s.rate+' '+s.unit+' per '+s.basis+').'
+          : 'Enter a whole number from 1 to 1,000,000.';
+      byId('task-method').textContent=s?s.method:'';
+      byId('task-action').textContent=s?'What to try: '+s.action:k?'Measure a run of the implemented feature or find a study of the same task, device and network.':'';
+      byId('task-count-label').textContent=s?s.count:'Units per task';
+      const a=byId('task-source'); a.hidden=!s; a.textContent=s?s.source:''; if(s)a.href=s.url;else a.removeAttribute('href');
+    }
+    byId('task-choice').addEventListener('change',()=>{byId('task-count').value='1';renderTask();});
+    byId('task-count').addEventListener('input',renderTask);
+    function suggestSearch(origin){
+      byId('task-hint').textContent=origin+' suggests a search feature. For a conventional web query, the historical comparison is about 0.2 g CO₂ for one submission (Google, 2009). Confirm the task below; local filters, autocomplete and AI search are different.';
+    }
     const waterLocations = {
       unknown: ['No storage provider selected. Cooling-water use is unknown.', 'You can finish the check now and revisit water once you choose a provider.'],
       local: ['No cloud data center is in scope for this on-device copy.', 'If a copy is synced or backed up, assess its storage location separately. This is not a zero-water claim.'],
@@ -652,7 +725,57 @@
       return extension === 'fig' ? 'Figma' : ['html', 'htm'].includes(extension) ? 'HTML' : null;
     }
 
-    // Read only the ZIP directory: no entry contents, decompression or layer parsing.
+    // Bounded local scan for a search text clue, not a layer decoder or proof of backend behaviour.
+    async function inflateLimited(bytes,format,limit){
+      if(format==='zstd'){
+        // Accept one frame only; cap both history window and aggregate output before retaining it.
+        const flags=bytes[4], single=!!(flags&32), flag=flags>>>6, fs=flag?2**flag:Number(single);
+        if(bytes.length<6 || (flags&27) || fs===8)return null;
+        let off=single?5:6, size=flag===1?256:0;
+        for(let i=0;i<fs;i++)size+=bytes[off+i]*256**i;
+        const window=single?size:2**(10+(bytes[5]>>>3))*(1+(bytes[5]&7)/8);
+        if(!Number.isFinite(size)||size>limit||window>limit)return null;
+        off+=fs;
+        for(let blocks=0;;blocks++){
+          if(blocks>4096 || off+3>bytes.length)return null;
+          const header=bytes[off]+256*bytes[off+1]+65536*bytes[off+2], type=(header>>>1)&3, length=header>>>3;
+          if(type===3 || length>131072)return null;
+          off+=3+(type===1?1:length);
+          if(header&1)break;
+        }
+        if(off+((flags&4)?4:0)!==bytes.length)return null;
+        const chunks=[];let total=0;
+        new globalThis.fzstd.Decompress(chunk=>{
+          total+=chunk.length;if(total>limit)throw Error('Inspection limit');
+          chunks.push(chunk.slice());
+        }).push(bytes,true);
+        return (!fs || size===total)?new Uint8Array(await new Blob(chunks).arrayBuffer()):null;
+      }
+      const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format)).getReader();
+      const parts=[];let total=0;
+      try{for(;;){const {done,value}=await reader.read();if(done)break;
+        total+=value.length;if(total>limit){await reader.cancel();return null;}parts.push(value);}
+      }finally{reader.releaseLock();}
+      return new Uint8Array(await new Blob(parts).arrayBuffer());
+    }
+    async function canvasSearch(file,entry){
+      try{
+        const limit=8_000_000;if(!entry || entry.size>limit || entry.raw>limit || ![0,8].includes(entry.method))return null;
+        const h=new DataView(await file.slice(entry.pos,entry.pos+30).arrayBuffer());
+        if(h.getUint32(0,true)!==0x04034b50 || (h.getUint16(6,true)&1) || h.getUint16(8,true)!==entry.method)return null;
+        const off=entry.pos+30+h.getUint16(26,true)+h.getUint16(28,true);
+        if(off+entry.size>file.size)return null;
+        let bytes=new Uint8Array(await file.slice(off,off+entry.size).arrayBuffer());
+        if(entry.method===8)bytes=await inflateLimited(bytes,'deflate-raw',limit);
+        if(!bytes || bytes.length!==entry.raw || new TextDecoder().decode(bytes.subarray(0,8))!=='fig-kiwi')return null;
+        const v=new DataView(bytes.buffer), start=16+v.getUint32(12,true), len=v.getUint32(start,true);
+        if(!len || start+4+len>bytes.length)return null;
+        const body=bytes.subarray(start+4,start+4+len);
+        const data=await inflateLimited(body,v.getUint32(start+4,true)===0xfd2fb528?'zstd':'deflate-raw',limit);
+        if(!data)return null;
+        return /(?:^|[^a-z0-9])search(?: bar| field| input| results)?\x00/i.test(new TextDecoder().decode(data));
+      }catch{return null;}
+    }
     async function figAssetCount(file) {
       const tail = new DataView(await file.slice(-65557).arrayBuffer());
       for (let n = tail.byteLength - 22; n >= 0; n--) {
@@ -667,11 +790,11 @@
           const len=dir.getUint16(offset+28,true), next=offset+46+len+dir.getUint16(offset+30,true)+dir.getUint16(offset+32,true);
           if(next>size) return null;
           const name=decoder.decode(new Uint8Array(dir.buffer,offset+46,len));
-          if(name==='canvas.fig') canvas=true;
+          if(name==='canvas.fig') canvas={pos:dir.getUint32(offset+42,true),method:dir.getUint16(offset+10,true),size:dir.getUint32(offset+20,true),raw:dir.getUint32(offset+24,true)};
           if(/^images\/[^/]+$/.test(name)) images++;
           offset=next;
         }
-        return offset===size && canvas ? images : null;
+        return offset===size && canvas ? {images,search:await canvasSearch(file,canvas)} : null;
       }
       return null;
     }
@@ -687,9 +810,11 @@
       note.textContent='Checking this file locally for possible edits…';
       try {
         if(gradedFileType(file)==='Figma'){
-          const count=await figAssetCount(file); if(!active())return;
-          note.textContent=count===null ? 'File size graded. This Figma format could not be inspected for design details.' :
-            'Read the Figma archive directory only. Layer appearance, themes and image use were not inspected.';
+          const scan=await figAssetCount(file); if(!active())return;
+          const count=scan?.images;
+          if(scan?.search)suggestSearch('Text in the Figma canvas');
+          else byId('task-hint').textContent=scan?.search===false?'No supported search label found. Choose a task if you know the design.':'This Figma canvas could not be checked for features in this browser. Choose the task shown in your design.';
+          note.textContent=scan?'Checked the Figma archive directory. Layer appearance and runtime behavior were not measured.':'File size graded. This Figma format could not be inspected for design details.';
           if(count) add('energy-climate','Review the embedded images in Figma. Resize oversized fills at their intended export dimensions, save a copy, and compare file sizes.',
             'The local archive directory lists '+count+' embedded image '+(count===1?'entry.':'entries.')+' This does not prove any image is unused.');
           return;
@@ -699,6 +824,7 @@
         // Template contents remain inert: never insert this fragment or external URLs into the page.
         const template=document.createElement('template'); template.innerHTML=html;
         const doc=template.content, all=s=>Array.from(doc.querySelectorAll(s));
+        if(doc.querySelector('input[type="search" i], [role="search" i], [role="searchbox" i], search'))suggestSearch('Search markup in this HTML');
         if(!doc.querySelector('*')){note.textContent='File size graded; no HTML elements were found to review.';return;}
         const styles=all('style').map(n=>n.textContent.replace(/\/\*[\s\S]*?\*\//g,'')).join('\n');
         const themeHints=styles+' '+all('[media],meta[name="color-scheme" i],[data-theme],[class~="dark"]').map(n=>[n.getAttribute('media'),n.getAttribute('content'),n.getAttribute('data-theme'),n.className].join(' ')).join(' ');
@@ -1561,6 +1687,8 @@
     }
 
     function invalidateReview() {
+      byId('task-choice').value='';byId('task-count').value='1';renderTask();
+      byId('task-hint').textContent='Choose a task to compare with a published study. A file or URL alone does not measure a running feature.';
       byId('storage-provider').value = 'unknown'; changeStorageProvider();
       document.dispatchEvent(new Event('dic-reset-local'));
       document.getElementById('helper-flow').hidden = true;
