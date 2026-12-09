@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Tz/cm1VvLYi/NC916K6qmZz78ulXQzxYB8s16a8Aqls='; style-src 'sha256-Wm99/DtfzCxisOHYbYYKZYuz/Y9ciF+fsJTEA4mLjNY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Y8gbsiUXRG7QMk7DXhFGE8jBTFpqDA/I4us08msM5gE='; style-src 'sha256-Wm99/DtfzCxisOHYbYYKZYuz/Y9ciF+fsJTEA4mLjNY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -257,16 +257,20 @@
             <h3 id="impact-water-use-title">Water use</h3>
             <p class="parameter">Cooling water per workload and water stress in the local watershed.</p>
             <div class="storage-check">
-              <strong>Where is this stored?</strong>
-              <p>Optional. Choose only what your storage records confirm. A URL or file cannot identify a data center. These choices stay in this tab.</p>
-              <label for="storage-location">Confirmed storage location</label>
-              <select id="storage-location" autocomplete="off">
-                <option value="unknown">I don’t know</option>
-                <option value="local">On device only (no cloud copies)</option>
-                <option value="aws">AWS · Northern Virginia region</option>
-                <option value="google">Google · Douglas County, Georgia campus</option>
-                <option value="other">Another provider or location</option>
+              <label for="storage-provider"><strong>Which data storage provider will you use?</strong></label>
+              <p id="storage-help">Optional. Choose the provider you use or plan to use. Your choice stays in this tab and does not change the carbon grade.</p>
+              <select id="storage-provider" aria-describedby="storage-help" autocomplete="off">
+                <option value="unknown">Not decided / I don’t know</option>
+                <option value="aws">Amazon Web Services (AWS)</option>
+                <option value="azure">Microsoft Azure</option>
+                <option value="google">Google Cloud</option>
+                <option value="other">Another storage provider</option>
+                <option value="local">On-device storage only (no cloud copies)</option>
               </select>
+              <div id="storage-location-field" hidden>
+                <label for="storage-location">Region or facility, if known (optional)</label>
+                <select id="storage-location" autocomplete="off"></select>
+              </div>
               <div aria-live="polite"><p id="storage-finding"></p><p id="storage-action"></p></div>
               <p id="storage-citation" hidden>Provider disclosure: <a id="storage-source" target="_blank" rel="noreferrer noopener"></a> · checked 9 Dec 2026.</p>
               <details id="water-allocation"><summary>Have water data for this workload?</summary>
@@ -425,17 +429,22 @@
     const clearSource = document.getElementById('clear-source');
     const byId = id => document.getElementById(id);
     const waterLocations = {
-      unknown: ['Storage location unknown. Recycled cooling water cannot be verified.', 'Check the storage or residency setting; confirm backups separately.'],
+      unknown: ['No storage provider selected. Cooling-water use is unknown.', 'You can finish the check now and revisit water once you choose a provider.'],
       local: ['No cloud data center is in scope for this on-device copy.', 'If a copy is synced or backed up, assess its storage location separately. This is not a zero-water claim.'],
       aws: ['Regional evidence only. AWS documents recycled water for cooling at some Northern Virginia sites, not for every workload in the region.', 'Ask the storage owner whether the relevant facility is covered.', 'AWS · Northern Virginia', 'https://www.aboutamazon.com/news/sustainability/how-amazon-cools-data-centers-less-water'],
       google: ['Site evidence. Google documents treated wastewater for cooling at its Douglas County campus. The disclosure does not specify the recycled share for this file.', 'Use this finding only for copies confirmed at this campus; verify replicas separately.', 'Google · Douglas County', 'https://blog.google/company-news/outreach-and-initiatives/sustainability/new-water-stewardship-commitments/'],
       other: ['Cooling-water source unknown. This checker has no matched disclosure for that location.', 'Ask the operator for a dated site or region disclosure. A future reuse target, replenishment project or recirculating loop does not establish reclaimed supply.']
     };
     function renderStorageWater() {
-      const loc = byId('storage-location').value, [finding, action, source, href] = waterLocations[loc] || waterLocations.unknown;
+      const provider = byId('storage-provider'), location = byId('storage-location').value;
+      const matched = (provider.value === 'aws' || provider.value === 'google') && location === provider.value;
+      const [finding, action, source, href] = matched ? waterLocations[location]
+        : ['unknown','local','other'].includes(provider.value) ? waterLocations[provider.value]
+        : [provider.selectedOptions[0].text + ' selected. The provider name alone does not establish whether recycled water will cool this workload.',
+           'Check the planned storage region and ask the provider for a disclosure covering that location.'];
       byId('storage-finding').textContent = finding;
       byId('storage-action').textContent = 'Next step: ' + action;
-      byId('water-allocation').hidden = loc === 'local';
+      byId('water-allocation').hidden = provider.value === 'local';
       byId('storage-citation').hidden = !href;
       const link = byId('storage-source'); link.textContent = source || '';
       if (href) link.href = href; else link.removeAttribute('href');
@@ -453,12 +462,24 @@
     function resetWaterInputs() {
       for (const id of ['water-metric','water-amount','water-factor']) byId(id).value = '';
     }
+    function changeStorageProvider() {
+      const provider = byId('storage-provider').value;
+      const example = {aws:'Northern Virginia region', google:'Douglas County, Georgia campus'}[provider];
+      const location = byId('storage-location');
+      location.replaceChildren(new Option('Not specified', 'unknown'));
+      if (example) location.add(new Option(example, provider));
+      if (example) location.add(new Option('Another region or facility', 'other'));
+      byId('storage-location-field').hidden = !example;
+      byId('water-basis').value = ''; byId('water-allocation').open = false;
+      resetWaterInputs(); renderStorageWater();
+    }
+    byId('storage-provider').addEventListener('change', changeStorageProvider);
     byId('storage-location').addEventListener('change', () => {
       byId('water-basis').value = ''; resetWaterInputs(); renderStorageWater();
     });
     byId('water-basis').addEventListener('change', () => { resetWaterInputs(); renderStorageWater(); });
     for (const id of ['water-metric','water-amount','water-factor']) byId(id).addEventListener('input', renderStorageWater);
-    renderStorageWater();
+    changeStorageProvider();
     // Read one local EcoLogits ImpactsOutput, not arbitrary JSON or a batch.
     function readEcoMetrics(payload) {
       const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -1540,8 +1561,7 @@
     }
 
     function invalidateReview() {
-      byId('storage-location').value = 'unknown'; byId('water-basis').value = '';
-      byId('water-allocation').open = false; resetWaterInputs(); renderStorageWater();
+      byId('storage-provider').value = 'unknown'; changeStorageProvider();
       document.dispatchEvent(new Event('dic-reset-local'));
       document.getElementById('helper-flow').hidden = true;
       document.getElementById('helper-status').textContent = '';
