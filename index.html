@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-x635iAQfYTYGmOhKKa7bthJdkrVBmcXlVAe1vQ/6L24='; style-src 'sha256-tBSC5Rj/mpqfY2NcITYShyKCxInIOTk0mqJmg6aZ83w='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-bKB42H01RBdZ0jLmbpeB+HcKclcyzm9xNvDJde2jorU='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -50,8 +50,7 @@
     #results { margin-top:26px; }
     #results[hidden] { display:none; }
     .summary { display:grid; grid-template-columns:210px 1fr; gap:28px; align-items:center; padding:29px; border-top:7px solid var(--blue); background:var(--soft); }
-    #results.awaiting-page .summary { grid-template-columns:1fr; }
-    #results.awaiting-page .priority, #results.awaiting-page > :not(.summary):not(#page-measure):not(.impact-areas) { display:none; }
+    .impact-evidence { margin-top:1em; }
     #page-measure { padding:22px; border:1px solid var(--line); }
     #page-measure label { display:block; font-weight:700; }
     #page-measure input { width:min(100%,37em); min-height:44px; margin-top:8px; padding:10px; font:inherit; }
@@ -144,23 +143,23 @@
 
   <main>
     <section class="review" aria-label="Digital footprint checker">
-      <details id="local-tools" open><summary>Check a private link, local file, or recorded page load</summary>
+      <details id="local-tools" open><summary>Check a file or a URL</summary>
       <p class="intro">Files and results stay on this device. A link opens only when you choose to measure it or turn on automatic measurement on paste.</p>
       <div id="source-form" role="group" aria-label="Local-only assessment">
         <div class="source-grid">
           <label class="source-panel" for="source-file">
             <span class="source-number">OPTION 1</span>
             <strong>Choose a local file</strong>
-            <span>Choose an HTML page (.html or .htm) or a Figma local copy (.fig) for an A+–F file-transfer grade. Nothing is uploaded. For a whole page-load grade, choose a browser network capture (.har).</span>
+            <span>Choose an HTML page (.html or .htm) or a Figma local copy (.fig) for an A+–F file-transfer grade. HTML source and supported Figma archive metadata are inspected locally for suggested edits. Nothing is uploaded or executed. For a whole page-load grade, choose a browser network capture (.har).</span>
             <input id="source-file" type="file" accept=".har,.fig,.html,.htm,.css,.js,.jsx,.ts,.tsx,.json,.csv,.svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.pdf,.doc,.docx,.ppt,.pptx,.txt">
             <span id="file-name" class="file-name">No file selected</span>
           </label>
           <div class="source-divider" aria-hidden="true"><span>or</span></div>
           <label class="source-panel" for="source-url">
             <span class="source-number">OPTION 2</span>
-            <strong>Paste a reference URL</strong>
+            <strong>Paste a public or private URL</strong>
             <span>Paste a Figma frame or webpage, such as www.philips.co.in. With the automatic helper, Check score measures a fresh page load in this browser.</span>
-            <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://figma.com/design/...">
+            <input id="source-url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/">
           </label>
         </div>
         <p id="auto-options" hidden><label><input type="checkbox" id="auto-on-paste"> Automatically open and measure each URL I paste in this field</label>. Off by default. The destination and its resources are contacted normally.</p>
@@ -169,13 +168,30 @@
           <button id="start-review" type="button">Check score</button>
           <button id="clear-source" class="secondary" type="button">Clear</button>
           <button id="forget-frames" class="secondary" type="button">Forget saved Figma measurements</button>
-          <button id="page-without-url" class="secondary" type="button">Score a page load without a URL</button>
         </div>
       </div>
       <noscript>Enable JavaScript to run the checker on your device. No input is submitted.</noscript>
       <p class="local-note">Measured Figma frames are remembered in this browser profile, including after a reload. Only a hashed frame identifier, transfer totals, evidence type and save time are retained. No raw links, share tokens or files are saved. Clear resets the form; Forget removes the saved measurements.</p>
       <p id="source-status" class="local-note" role="status" aria-live="polite">Choose a local file or paste a URL. Nothing is uploaded.</p>
       <p class="local-note"><strong>One-time setup for automatic grading:</strong> <a href="./automatic-local-checker.zip" download>Download the automatic Chrome/Edge helper</a>, extract it, and use Extensions → Load unpacked if allowed by your organization. Reload this checker. This helper requires the browser’s debugger permission, attaches only to its own temporary measurement tab, and closes that tab afterwards. No HAR, response bodies or result is uploaded. Prefer not to grant debugger access? Use the <a href="#measure-this-tab">manual DevTools helper</a> or a local HAR.</p>
+      <details id="page-measure" hidden><summary>Other ways to measure this URL locally</summary>
+        <div id="helper-flow" hidden>
+          <h3>Measure this link in your browser</h3>
+          <p>With the automatic helper, Check score starts a local measurement and returns the grade here. If a page requires sign-in, sign in at the destination yourself first, then measure its final URL. With the older manual helper, use DevTools → <strong>Measure this tab → Reload &amp; measure → Show result</strong>.</p>
+          <p id="helper-setup"><a href="./measure-this-tab.zip" download>Get the Chrome/Edge helper (v1.3)</a>. Extract it and use Extensions → Load unpacked if permitted by your organization. Then reload this checker. <a href="#measure-this-tab">Installation guide</a>.</p>
+          <button type="button" id="measure-with-helper" hidden>Open and measure locally</button>
+          <p role="status" id="helper-status"></p>
+        </div>
+        <label for="page-bytes-total">Or paste an existing measurement</label>
+        <p id="page-total-help">In the target page’s DevTools, open <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Copy its measurement line here. It contains only counts, not the address. No HAR export needed.</p>
+        <input id="page-bytes-total" type="text" autocomplete="off" spellcheck="false" maxlength="140" aria-describedby="page-total-help page-total-status" placeholder="Measurement line or transferred total">
+        <button id="score-page-total" type="button">Show page footprint</button>
+        <p id="page-total-status" role="status" aria-live="polite"></p>
+        <details><summary>No extension? Use the browser’s transferred total</summary>
+          <p>On the target page, save your work, open DevTools → <strong>Network</strong>, turn off Preserve log, choose All, clear filters and the log, then reload once. Wait for loading to settle. Enter the footer’s <strong>transferred</strong> total with its unit (B, kB, or MB), not “resources” or a single file’s size. The displayed total may be rounded. The checker cannot verify a manually entered total or match it to the URL.</p>
+          <p>For the optional extension, <a href="./measure-this-tab.zip" download>download Measure this tab</a> and unzip it. If permitted by IT, use Chrome or Edge → Extensions → Developer mode → Load unpacked, then select that folder. Do not bypass managed settings. Reloading the target contacts its normal services; this checker does not.</p>
+        </details>
+      </details>
       <details id="capture-guide" class="method">
         <summary>How to measure a page with a local network capture</summary>
         <ol>
@@ -197,17 +213,6 @@
         <p>The panel shows recorded response bytes, request count and estimated g CO₂e per load. No pasted URL or HAR export is needed. The extension does not save or transmit the URL or result; reloading still contacts the site and its usual services. The file and HAR options remain available without installing anything.</p>
       </details>
       </details>
-      <p class="eyebrow">PUBLIC PAGE TEST</p>
-      <h2 id="review-title">Measure public URL</h2>
-      <p class="intro">For a local-only check of a public page, use <a href="#source-url">Paste a reference URL</a> above with the browser helper. The separate remote test below requires a configured runner.</p>
-      <div role="group" aria-labelledby="review-title">
-        <label for="remote-url"><strong>Public webpage address</strong></label>
-        <input id="remote-url" class="public-input" type="text" inputmode="url" maxlength="2048" placeholder="https://example.com/" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="remote-help">
-        <p class="local-note" id="remote-help">By selecting <strong>Check score</strong>, you confirm this exact HTTPS page is public and send its address to the team runner (<strong id="runner-name">not configured</strong>). It loads the page in a fresh browser without your sign-in or cookies. Pasting alone sends nothing. Keep private, unlisted, Philips, Figma and file-sharing links in the local section. Links with query strings or fragments are local only.</p>
-        <div class="form-actions"><button id="remote-check" type="button" disabled>Check score</button><button id="remote-stop" class="secondary" type="button" hidden>Stop waiting</button><button id="use-url-locally" class="secondary" type="button" hidden>Use this link locally</button></div>
-        <p id="remote-status" class="local-note" role="status" aria-live="polite">No address has been sent.</p>
-        <p class="local-note">The runner returns transfer totals, not page contents. If a page is blocked or its load cannot be verified, no grade is shown.</p>
-      </div>
     </section>
 
     <section id="results" aria-labelledby="result-title" hidden>
@@ -222,22 +227,102 @@
           <a id="measure-this-tab-result-link" hidden href="#measure-this-tab">Measure the loaded tab with the local extension instead</a>
         </div>
       </div>
-      <section id="page-measure" aria-label="Page load measurement" hidden>
-        <div id="helper-flow" hidden>
-          <h3>Measure this link in your browser</h3>
-          <p>With the automatic helper, Check score starts a local measurement and returns the grade here. If a page requires sign-in, sign in at the destination yourself first, then measure its final URL. With the older manual helper, use DevTools → <strong>Measure this tab → Reload &amp; measure → Show result</strong>.</p>
-          <p id="helper-setup"><a href="./measure-this-tab.zip" download>Get the Chrome/Edge helper (v1.3)</a>. Extract it and use Extensions → Load unpacked if permitted by your organization. Then reload this checker. <a href="#measure-this-tab">Installation guide</a>.</p>
-          <button type="button" id="measure-with-helper" hidden>Open and measure locally</button>
-          <p role="status" id="helper-status"></p>
+      <section class="impact-areas" aria-labelledby="impact-areas-title">
+        <h2 id="impact-areas-title">Five impact dimensions</h2>
+        <p id="impact-boundary"></p><p id="file-inspection-note" role="status"></p>
+        <div id="eco-import" hidden><button type="button" id="read-eco" class="secondary">Read EcoLogits results locally</button><p id="eco-status" role="status">Read impact fields from the selected JSON on this device.</p></div>
+        <div class="impact-grid">
+          <article class="impact-card" data-impact-key="energy-climate" aria-labelledby="impact-energy-climate-title">
+            <span class="impact-number" aria-hidden="true">1</span>
+            <h3 id="impact-energy-climate-title">Energy and climate</h3>
+            <p class="parameter">Runtime, power draw, data-centre overhead (PUE), grid carbon intensity and network energy. The page grade uses transfer bytes as a proxy; it does not meter these inputs.</p>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+            <details class="impact-evidence"><summary>Evidence and calculation</summary>
+            <dl class="impact-fields">
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl></details>
+          </article>
+          <article class="impact-card" data-impact-key="water-use" aria-labelledby="impact-water-use-title">
+            <span class="impact-number" aria-hidden="true">2</span>
+            <h3 id="impact-water-use-title">Water use</h3>
+            <p class="parameter">Cooling water per workload and water stress in the local watershed.</p>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+            <details class="impact-evidence"><summary>Evidence and calculation</summary>
+            <dl class="impact-fields">
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl></details>
+          </article>
+          <article class="impact-card" data-impact-key="materials-ewaste" aria-labelledby="impact-materials-ewaste-title">
+            <span class="impact-number" aria-hidden="true">3</span>
+            <h3 id="impact-materials-ewaste-title">Materials and e-waste</h3>
+            <p class="parameter">Embodied impacts, precious metals, device lifespan and end-of-life recovery.</p>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+            <details class="impact-evidence"><summary>Evidence and calculation</summary>
+            <dl class="impact-fields">
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl></details>
+          </article>
+          <article class="impact-card" data-impact-key="communities-place" aria-labelledby="impact-communities-place-title">
+            <span class="impact-number" aria-hidden="true">4</span>
+            <h3 id="impact-communities-place-title">Communities and place</h3>
+            <p class="parameter">Land use, noise, heat, water depletion and displacement risks near the serving site.</p>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+            <details class="impact-evidence"><summary>Evidence and calculation</summary>
+            <dl class="impact-fields">
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl></details>
+          </article>
+          <article class="impact-card" data-impact-key="people-rights" aria-labelledby="impact-people-rights-title">
+            <span class="impact-number" aria-hidden="true">5</span>
+            <h3 id="impact-people-rights-title">People and rights</h3>
+            <p class="parameter">Privacy, data use, labour conditions, fair distribution of benefits and access on low bandwidth.</p>
+            <dl class="impact-fields">
+              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
+            </dl>
+            <h4>What you can do</h4>
+            <ul class="impact-actions" data-impact-field="actions"></ul>
+            <details class="impact-evidence"><summary>Evidence and calculation</summary>
+            <dl class="impact-fields">
+              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
+              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
+              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
+            </dl></details>
+          </article>
         </div>
-        <label for="page-bytes-total">Or paste an existing measurement</label>
-        <p id="page-total-help">In the target page’s DevTools, open <strong>Measure this tab → Reload &amp; measure → Show result</strong>. Copy its measurement line here. It contains only counts, not the address. No HAR export needed.</p>
-        <input id="page-bytes-total" type="text" autocomplete="off" spellcheck="false" maxlength="140" aria-describedby="page-total-help page-total-status" placeholder="Measurement line or transferred total">
-        <button id="score-page-total" type="button">Show page footprint</button>
-        <p id="page-total-status" role="status" aria-live="polite"></p>
-        <details><summary>No extension? Use the browser’s transferred total</summary>
-          <p>On the target page, save your work, open DevTools → <strong>Network</strong>, turn off Preserve log, choose All, clear filters and the log, then reload once. Wait for loading to settle. Enter the footer’s <strong>transferred</strong> total with its unit (B, kB, or MB), not “resources” or a single file’s size. The displayed total may be rounded. The checker cannot verify a manually entered total or match it to the URL.</p>
-          <p>For the optional extension, <a href="./measure-this-tab.zip" download>download Measure this tab</a> and unzip it. If permitted by IT, use Chrome or Edge → Extensions → Developer mode → Load unpacked, then select that folder. Do not bypass managed settings. Reloading the target contacts its normal services; this checker does not.</p>
+        <details id="ai-pattern" class="ai-pattern" hidden>
+          <summary>How to reduce chatbot follow-up turns</summary>
+          <p id="ai-pattern-context"></p>
+          <p>Start with <strong>“I need ___ for ___. Use this context ___. Give me ___ in this format ___.”</strong> For example, “I need a summary for a design review. Use these meeting notes. Give me three decisions and the owner of each.”</p>
+          <p>For chatbot designers, show this template before the first message and give the assistant this instruction: <strong>“Use the goal, context and format already provided. If a missing detail would change the answer, ask one focused question. Otherwise answer directly in the requested format.”</strong></p>
+          <ol>
+            <li>Define the same useful task and an acceptance or quality threshold before comparing alternatives.</li>
+            <li>Count calls, retries, tool calls and generated tokens across all attempts, including abandoned tasks. Estimate each attempt’s emissions from authorised usage records or local telemetry.</li>
+            <li>Divide total emissions by the number of tasks that met the quality threshold. Compare the two designs on that figure and the completion rate. If no task met the threshold, report that outcome and leave the per-success figure undefined.</li>
+          </ol>
         </details>
       </section>
       <details id="file-grade-guide" open hidden>
@@ -267,89 +352,6 @@
         <article class="outcome"><small id="basis-label">Calculation basis</small><strong id="confidence-result">—</strong><p id="confidence-detail"></p></article>
         <article class="outcome"><small>Actual AWS measurement</small><strong id="flags-result">—</strong><p id="flags-detail"></p></article>
       </div>
-      <section class="impact-areas" aria-labelledby="impact-areas-title">
-        <h2 id="impact-areas-title">Five impact dimensions</h2>
-        <p id="impact-boundary"></p>
-        <div id="eco-import" hidden><button type="button" id="read-eco" class="secondary">Read EcoLogits results locally</button><p id="eco-status" role="status">Read impact fields from the selected JSON on this device.</p></div>
-        <div class="impact-grid">
-          <article class="impact-card" data-impact-key="energy-climate" aria-labelledby="impact-energy-climate-title">
-            <span class="impact-number" aria-hidden="true">1</span>
-            <h3 id="impact-energy-climate-title">Energy and climate</h3>
-            <p class="parameter">Runtime, power draw, data-centre overhead (PUE), grid carbon intensity and network energy. The page grade uses transfer bytes as a proxy; it does not meter these inputs.</p>
-            <dl class="impact-fields">
-              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
-              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
-              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
-              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
-            </dl>
-            <h4>What you can do</h4>
-            <ul class="impact-actions" data-impact-field="actions"></ul>
-          </article>
-          <article class="impact-card" data-impact-key="water-use" aria-labelledby="impact-water-use-title">
-            <span class="impact-number" aria-hidden="true">2</span>
-            <h3 id="impact-water-use-title">Water use</h3>
-            <p class="parameter">Cooling water per workload and water stress in the local watershed.</p>
-            <dl class="impact-fields">
-              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
-              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
-              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
-              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
-            </dl>
-            <h4>What you can do</h4>
-            <ul class="impact-actions" data-impact-field="actions"></ul>
-          </article>
-          <article class="impact-card" data-impact-key="materials-ewaste" aria-labelledby="impact-materials-ewaste-title">
-            <span class="impact-number" aria-hidden="true">3</span>
-            <h3 id="impact-materials-ewaste-title">Materials and e-waste</h3>
-            <p class="parameter">Embodied impacts, precious metals, device lifespan and end-of-life recovery.</p>
-            <dl class="impact-fields">
-              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
-              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
-              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
-              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
-            </dl>
-            <h4>What you can do</h4>
-            <ul class="impact-actions" data-impact-field="actions"></ul>
-          </article>
-          <article class="impact-card" data-impact-key="communities-place" aria-labelledby="impact-communities-place-title">
-            <span class="impact-number" aria-hidden="true">4</span>
-            <h3 id="impact-communities-place-title">Communities and place</h3>
-            <p class="parameter">Land use, noise, heat, water depletion and displacement risks near the serving site.</p>
-            <dl class="impact-fields">
-              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
-              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
-              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
-              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
-            </dl>
-            <h4>What you can do</h4>
-            <ul class="impact-actions" data-impact-field="actions"></ul>
-          </article>
-          <article class="impact-card" data-impact-key="people-rights" aria-labelledby="impact-people-rights-title">
-            <span class="impact-number" aria-hidden="true">5</span>
-            <h3 id="impact-people-rights-title">People and rights</h3>
-            <p class="parameter">Privacy, data use, labour conditions, fair distribution of benefits and access on low bandwidth.</p>
-            <dl class="impact-fields">
-              <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
-              <div><dt>How we got this</dt><dd data-impact-field="derived">—</dd></div>
-              <div><dt>Evidence</dt><dd data-impact-field="evidence">—</dd></div>
-              <div><dt>Evidence needed</dt><dd data-impact-field="missing">—</dd></div>
-            </dl>
-            <h4>What you can do</h4>
-            <ul class="impact-actions" data-impact-field="actions"></ul>
-          </article>
-        </div>
-        <details id="ai-pattern" class="ai-pattern" hidden>
-          <summary>How to reduce chatbot follow-up turns</summary>
-          <p id="ai-pattern-context"></p>
-          <p>Start with <strong>“I need ___ for ___. Use this context ___. Give me ___ in this format ___.”</strong> For example, “I need a summary for a design review. Use these meeting notes. Give me three decisions and the owner of each.”</p>
-          <p>For chatbot designers, show this template before the first message and give the assistant this instruction: <strong>“Use the goal, context and format already provided. If a missing detail would change the answer, ask one focused question. Otherwise answer directly in the requested format.”</strong></p>
-          <ol>
-            <li>Define the same useful task and an acceptance or quality threshold before comparing alternatives.</li>
-            <li>Count calls, retries, tool calls and generated tokens across all attempts, including abandoned tasks. Estimate each attempt’s emissions from authorised usage records or local telemetry.</li>
-            <li>Divide total emissions by the number of tasks that met the quality threshold. Compare the two designs on that figure and the completion rate. If no task met the threshold, report that outcome and leave the per-success figure undefined.</li>
-          </ol>
-        </details>
-      </section>
       <details class="recommendations">
         <summary>How to collect better evidence for this source</summary>
         <ul id="opportunities"></ul>
@@ -381,112 +383,9 @@
     </section>
   </main>
 
-  <footer>AI-generated test tool. Only confirmed public tests send an address to the team's configured browser runner. Local files and private-mode inputs are not submitted. Carbon grades are modelled, not metered emissions.</footer>
+  <footer>AI-generated test tool. URL measurements use your local browser helper. Local files and private-mode inputs are not submitted. Carbon grades are modelled, not metered emissions.</footer>
 
   <script>
-// This gate performs string parsing only: no navigation, DNS, HTTP, storage or logging.
-// An ordinary-looking hostname CAN be privately used. Do not use this as proof of
-// reachability or as a server-side network boundary; require an affirmative
-// declaration for this exact URL before letting a measurement provider receive it.
-function publicMeasurementCandidate(raw) {
-  if (typeof raw !== 'string' || raw.length > 2048 || /[^\x20-\x7e]/.test(raw)) return null;
-  const value = raw.trim();
-  if (!value || /[\s%?#@\\<>"'&=;]/.test(value) || value.startsWith('//')) return null;
-  const explicit = /^https?:\/\//i.test(value);
-  if (!explicit && (/^[a-z][a-z\d+.-]*:/i.test(value) || /^[./]/.test(value))) return null;
-  const address = explicit ? value : 'https://' + value;
-  const parts = /^https?:\/\/([^/]+)(\/.*)?$/i.exec(address);
-  if (!parts || !/^[a-z\d.-]+(?::\d+)?$/i.test(parts[1])) return null;
-  if (parts[1].includes(':') && !parts[1].endsWith(/^https:/i.test(address) ? ':443' : ':80')) return null;
-  const path = parts[2] || '/';
-  if (!/^\/[a-z\d._~/-]*$/i.test(path) || /\/\.|\/\//.test(path)) return null;
-  let url;
-  try { url = new URL(address); } catch { return null; }
-  if (url.protocol !== 'https:' || url.port || url.username || url.password) return null;
-  const host = url.hostname;
-  if (protectedDomains.some(suffix => host === suffix || host.endsWith('.' + suffix))) return null;
-  if (!host || host.endsWith('.') || host.length > 253 || /^[\d.]+$/.test(host)) return null;
-  const labels = host.split('.');
-  if (labels.length < 2 || labels.some(v => v.startsWith('xn--') || !/^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/.test(v))) return null;
-  // Accept a deliberately conservative set of public suffixes, not arbitrary
-  // corporate/private TLDs. Known two-letter country codes are explicitly listed.
-  const suffix = labels[labels.length - 1];
-  const generic = /^(?:com|org|edu|gov|net|mil|int|info|biz|name|aero|museum|coop|pro|app|dev|art|academy|agency|blog|cloud|club|company|design|digital|earth|energy|foundation|global|green|group|health|live|media|mobi|news|one|online|page|press|science|services|shop|site|solutions|space|store|studio|systems|tech|technology|today|travel|website|wiki|world|xyz)$/;
-  const countries = 'ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug uk us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw'.split(' ');
-  if (!generic.test(suffix) && !countries.includes(suffix)) return null;
-  // Block brands across country domains and aliases (including tenant labels).
-  // Private-link and collaboration platforms cannot be classified per file/repo.
-  if (/philips|phillips|figma|figjam/i.test(host + path)) return null;
-  const privateHosts = [
-    'sharepoint.com','sharepoint-df.com','sharepoint.us','sharepoint.de','sharepoint.cn',
-    'onedrive.com','onedrive.live.com','1drv.ms','office.com','office365.com','microsoftonline.com','microsoftonline.us',
-    'teams.microsoft.com','teams.cloud.microsoft','loop.cloud.microsoft','powerapps.com','powerbi.com','sway.cloud.microsoft',
-    'docs.google.com','drive.google.com','sites.google.com','accounts.google.com','mail.google.com','forms.gle',
-    'dropbox.com','dropboxusercontent.com','box.com','box.net','notion.so','notion.site','notion.com',
-    'slack.com','miro.com','mural.co','canva.com','airtable.com','trello.com','atlassian.net','atlassian.com',
-    'zoom.us','zoomgov.com','webex.com','invisionapp.com','framer.app','framer.website','axshare.com','abstract.com',
-    'github.com','githubusercontent.com','gitlab.com','bitbucket.org','dev.azure.com','visualstudio.com',
-    'okta.com','auth0.com','onmicrosoft.com','figmausercontent.com','figma.net',
-    'meethue.com','respironics.com',
-    'ngrok.io','ngrok.app','ngrok.dev','ngrok-free.app','trycloudflare.com','loca.lt','localtest.me',
-    'nip.io','sslip.io','xip.io','lvh.me','localhost.direct','local.gd','vcap.me','duckdns.org','no-ip.org','ddns.net',
-    'ts.net','tailscale.net','amazonaws.com','azurewebsites.net','windows.net','storage.googleapis.com',
-    'vercel.app','netlify.app','workers.dev','pages.dev','web.app','firebaseapp.com','herokuapp.com','run.app',
-    'bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','buff.ly','aka.ms','is.gd','rebrand.ly','shorturl.at','linktr.ee',
-    'home.arpa','in-addr.arpa','ip6.arpa','onion','localhost'
-  ];
-  if (privateHosts.some(d => host === d || host.endsWith('.' + d))) return null;
-  // This exact release page is explicitly public. No exception for its other paths.
-  if (host === 'veenason.github.io' && /^\/digital-impact-checker-test\/?$/.test(path)) return url.href;
-  if (/(?:^|[.-])(?:jira|confluence|jenkins|vault|idp|intraweb|uat|stg|prerelease|preprod|nonprod|gitlab|bitbucket|backoffice|extranet)(?:$|[.-]|\d)/i.test(host)) return null;
-  if (/(?:^|[./_-])(?:private|internal|intranet|intra|corp|corporate|staging|stage|preview|prototype|sandbox|uat|qa|dev|test|testing|beta|localhost|local|vpn|auth|authn|oauth2?|sso|saml|login|signin|sign-in|password|reset|account|accounts|invite|invitation|token|secret|secrets|admin|dashboard|portal|workspace|workspaces|tenants?|confidential|draft|unlisted|signed|share|sharing|shared|personal|settings|console|redirect|redirector)(?:$|[./_-]|\d)/i.test(labels.slice(0,-1).join('.') + '/' + path)) return null;
-  if (/\/(?:s|r|j|t|u|sharepoint|red[ie]rect|go|api|secure|callback|magic-link|join|edit|editors?|prototypes?|previews?)(?:\/|$)/i.test(path)) return null;
-  if (/\.(?:pdf|docx?|xlsx?|pptx?|har|fig|zip|json|yaml|yml|log|pem|key|csv|sql|db|png|jpe?g|svg|mp[34])(?:\/|$)/i.test(path)) return null;
-  if (/(?:^|\/)(?:[a-f\d]{16,}|[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})(?:\/|$)/i.test(path)) return null;
-  if (path.split('/').some(seg => seg.length > 72 || (seg.length >= 18 && /^[\w-]+$/.test(seg) && /[A-Za-z]/.test(seg) && /\d/.test(seg) && !/^[a-z]+(?:-[a-z]+)+-\d{4}$/i.test(seg)))) return null;
-  return url.href;
-}
-
-// One confirmed public URL, one request to the team endpoint. No redirects, polls or fallbacks.
-const runnerOrigin = document.querySelector('meta[name="checker-runner-origin"]').content;
-const protectedDomains = document.querySelector('meta[name="checker-protected-domains"]').content.split(',').filter(Boolean);
-const runnerUnavailable = 'Public scoring is not configured yet. The local options still work. No address was sent.';
-async function measurePublicPage(url, signal) {
-  if (!runnerOrigin || publicMeasurementCandidate(url) !== url) throw new Error('Public measurement unavailable. Nothing was sent.');
-  let res;
-  try {
-    res = await fetch(runnerOrigin + '/v1/measure', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url}),
-      mode:'cors', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', cache:'no-store', signal
-    });
-  } catch (err) {
-    if (signal.aborted) throw err;
-    throw new Error('Could not reach the team runner. No grade was assigned. Try later or use a local measurement.');
-  }
-  if (res.status === 429 || res.status === 503) throw new Error('The team runner is busy or its test limit was reached. Try later; no grade was assigned.');
-  if (res.status === 400 || res.status === 403 || res.status === 422) throw new Error('This page was blocked or its complete load could not be verified. No grade was assigned.');
-  if (res.status !== 200 || !res.body || !/^application\/json(?:\s*;|$)/i.test(res.headers.get('content-type') || ''))
-    throw new Error('The team runner did not return a verified measurement. No grade was assigned.');
-  let data;
-  const reader = res.body.getReader(), decoder = new TextDecoder();
-  try {
-    let size = 0, json = '';
-    for (;;) {
-      const {done,value} = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 2048) { await reader.cancel(); throw new Error(); }
-      json += decoder.decode(value,{stream:true});
-    }
-    data = JSON.parse(json + decoder.decode());
-  } catch { throw new Error('Unreadable runner response. No grade was assigned.'); }
-  finally { reader.releaseLock(); }
-  if (data?.version !== 1 || !Number.isSafeInteger(data.bytes) || data.bytes < 1 ||
-      !Number.isSafeInteger(data.requests) || data.requests < 1 || data.bytes < data.requests)
-    throw new Error('Incomplete runner evidence. No grade was assigned.');
-  return {bytes:data.bytes, requests:data.requests, originLabel:'Team browser runner',
-    basis:'One fresh desktop Chromium load with an empty cache. The measured transfer covers the initial page and its observed resources; later interactions, uploads and server operations are outside the boundary.'};
-}
     const results = document.getElementById('results');
     const fileInput = document.getElementById('source-file');
     const urlInput = document.getElementById('source-url');
@@ -494,103 +393,6 @@ async function measurePublicPage(url, signal) {
     const sourceStatus = document.getElementById('source-status');
     const startReviewButton = document.getElementById('start-review');
     const clearSource = document.getElementById('clear-source');
-    const remoteInput = document.getElementById('remote-url');
-    const remoteCheck = document.getElementById('remote-check');
-    const remoteStatus = document.getElementById('remote-status');
-    const remoteStop = document.getElementById('remote-stop');
-    const useLocally = document.getElementById('use-url-locally');
-    document.getElementById('runner-name').textContent = runnerOrigin || 'not configured';
-    remoteCheck.disabled = !runnerOrigin;
-    if (!runnerOrigin) remoteStatus.textContent = runnerUnavailable;
-    let currentRun = null;
-    function stopRemote() {
-      if (currentRun) currentRun.abort();
-      currentRun = null;
-      remoteCheck.disabled = !runnerOrigin;
-      remoteStop.hidden = true;
-    }
-    function resetPublicTest() {
-      stopRemote();
-      useLocally.hidden = !remoteInput.value.trim() || (runnerOrigin && !!publicMeasurementCandidate(remoteInput.value));
-    }
-    function remoteEdited() {
-      resetPublicTest();
-      invalidateReview();
-      remoteStatus.textContent = !runnerOrigin ? runnerUnavailable : !remoteInput.value.trim() ? 'No address has been sent.' :
-        !publicMeasurementCandidate(remoteInput.value) ? 'Local only: this address cannot be submitted. Use the private-link section. Nothing was sent.' :
-        'Ready. If this exact page is public, select Check score to send it to the team runner.';
-    }
-    remoteInput.addEventListener('input', remoteEdited);
-    async function startPublicCheck() {
-      if (currentRun || !runnerOrigin) return;
-      const url = publicMeasurementCandidate(remoteInput.value);
-      if (!url) {
-        results.hidden = true;
-        if (remoteInput.value.trim()) {
-          resetPublicTest();
-          remoteStatus.textContent = 'Kept local. Use “Check a private link, local file, or recorded page load”. No address was sent.';
-        } else {
-          remoteStatus.textContent = 'Paste a public HTTPS webpage address first.';
-          remoteInput.focus();
-        }
-        return;
-      }
-      invalidateReview();
-      const controller = new AbortController();
-      currentRun = controller;
-      remoteCheck.disabled = true;
-      remoteStop.hidden = false;
-      let timedOut = false;
-      const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 45000);
-      const isCurrent = () => currentRun === controller && publicMeasurementCandidate(remoteInput.value) === url;
-      try {
-        remoteStatus.textContent = 'Measuring one fresh public page load in the team browser…';
-        const evidence = await measurePublicPage(url, controller.signal);
-        if (!isCurrent() || controller.signal.aborted) return;
-        evidence.basis += ' Result received ' + new Date().toISOString().slice(0,16).replace('T',' ') + ' UTC.';
-        renderReview({route:'capture',status:'Evidence',scope:'Public measurement · one remote desktop page load'},false,true,'capture',null,evidence);
-        document.getElementById('page-measure').hidden = true;
-        document.getElementById('result-eyebrow').textContent = 'PUBLIC PAGE · TEAM BROWSER RUNNER';
-        document.getElementById('flags-detail').textContent = 'This public browser test did not measure the hosting provider, server energy or AI computation.';
-        remoteStatus.textContent = 'Measurement complete. The grade and calculation are below.';
-      } catch (err) {
-        if (!isCurrent()) return;
-        results.hidden = true;
-        remoteStatus.textContent = timedOut ? 'The public service timed out. No grade was assigned. Try later or use a local check.' :
-          (err instanceof Error ? err.message : 'No verified measurement was available. Try a local check.');
-      } finally {
-        clearTimeout(timeout);
-        if (currentRun === controller) {
-          stopRemote();
-        }
-      }
-    }
-    remoteCheck.addEventListener('click', startPublicCheck);
-    useLocally.addEventListener('click', () => {
-      const raw = remoteInput.value;
-      remoteInput.value = '';
-      resetPublicTest();
-      remoteStatus.textContent = 'Moved to the local checker. Nothing was sent.';
-      document.getElementById('local-tools').open = true;
-      clearSource.click();
-      urlInput.value = raw;
-      urlInput.dispatchEvent(new Event('input'));
-      startReview({focusResult:false});
-      urlInput.focus();
-    });
-    remoteStop.addEventListener('click', () => {
-      resetPublicTest();
-      results.hidden = true;
-      remoteStatus.textContent = 'Stopped waiting. No grade will be shown for this test.';
-      remoteInput.focus();
-    });
-    document.getElementById('local-tools').addEventListener('toggle', e => {
-      if (e.currentTarget.open) {
-        if (currentRun) remoteStatus.textContent = 'Stopped waiting for the public test.';
-        resetPublicTest();
-      }
-    });
-
     // Read one local EcoLogits ImpactsOutput, not arbitrary JSON or a batch.
     function readEcoMetrics(payload) {
       const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -763,9 +565,75 @@ async function measurePublicPage(url, signal) {
       return extension === 'fig' ? 'Figma' : ['html', 'htm'].includes(extension) ? 'HTML' : null;
     }
 
+    // Read only the ZIP directory: no entry contents, decompression or layer parsing.
+    async function figAssetCount(file) {
+      const tail = new DataView(await file.slice(-65557).arrayBuffer());
+      for (let n = tail.byteLength - 22; n >= 0; n--) {
+        if (tail.getUint32(n,true) !== 0x06054b50 || n+22+tail.getUint16(n+20,true)!==tail.byteLength) continue;
+        const count=tail.getUint16(n+10,true), size=tail.getUint32(n+12,true), pos=tail.getUint32(n+16,true);
+        if (tail.getUint32(n+4,true)!==0 || tail.getUint16(n+8,true)!==count ||
+            count>5000 || size>2_000_000 || pos+size>file.size-tail.byteLength+n) return null;
+        const dir=new DataView(await file.slice(pos,pos+size).arrayBuffer()), decoder=new TextDecoder();
+        let offset=0, images=0, canvas=false;
+        for(let i=0;i<count;i++){
+          if(offset+46>size || dir.getUint32(offset,true)!==0x02014b50) return null;
+          const len=dir.getUint16(offset+28,true), next=offset+46+len+dir.getUint16(offset+30,true)+dir.getUint16(offset+32,true);
+          if(next>size) return null;
+          const name=decoder.decode(new Uint8Array(dir.buffer,offset+46,len));
+          if(name==='canvas.fig') canvas=true;
+          if(/^images\/[^/]+$/.test(name)) images++;
+          offset=next;
+        }
+        return offset===size && canvas ? images : null;
+      }
+      return null;
+    }
+
+    async function inspectSelectedFile(file, version) {
+      const note=document.getElementById('file-inspection-note');
+      const active=()=>version===reviewGeneration && fileInput.files[0]===file;
+      function add(key,action,observation) {
+        const li=document.createElement('li'); li.textContent=action;
+        getImpactField(key,'actions').prepend(li);
+        getImpactField(key,'evidence').append(' '+observation);
+      }
+      note.textContent='Checking this file locally for possible edits…';
+      try {
+        if(gradedFileType(file)==='Figma'){
+          const count=await figAssetCount(file); if(!active())return;
+          note.textContent=count===null ? 'File size graded. This Figma format could not be inspected for design details.' :
+            'Read the Figma archive directory only. Layer appearance, themes and image use were not inspected.';
+          if(count) add('energy-climate','Review the embedded images in Figma. Resize oversized fills at their intended export dimensions, save a copy, and compare file sizes.',
+            'The local archive directory lists '+count+' embedded image '+(count===1?'entry.':'entries.')+' This does not prove any image is unused.');
+          return;
+        }
+        if(file.size>2_000_000){note.textContent='File size graded. HTML source inspection was skipped above the 2 MB inspection limit.';return;}
+        const html=await file.text(); if(!active())return;
+        // Template contents remain inert: never insert this fragment or external URLs into the page.
+        const template=document.createElement('template'); template.innerHTML=html;
+        const doc=template.content, all=s=>Array.from(doc.querySelectorAll(s));
+        if(!doc.querySelector('*')){note.textContent='File size graded; no HTML elements were found to review.';return;}
+        const styles=all('style').map(n=>n.textContent.replace(/\/\*[\s\S]*?\*\//g,'')).join('\n');
+        const themeHints=styles+' '+all('[media],meta[name="color-scheme" i],[data-theme],[class~="dark"]').map(n=>[n.getAttribute('media'),n.getAttribute('content'),n.getAttribute('data-theme'),n.className].join(' ')).join(' ');
+        if(!/\bdark\b/i.test(themeHints)) add('energy-climate',
+          'Check whether your linked styles already offer a dark theme. If not, add an optional palette using prefers-color-scheme: dark. Keep text contrast and the light option. Test on an OLED display; this does not improve the transfer grade by itself.',
+          'No dark-theme indicator was found in the inspected HTML or inline styles. Linked stylesheets and runtime themes were not inspected.');
+        const autoplay=all('video[autoplay],audio[autoplay]').length;
+        if(autoplay) add('energy-climate','Replace nonessential autoplay with user-initiated playback and preload="none". Compare the first load before and after.',
+          'Found '+autoplay+' audio/video element(s) with an autoplay attribute.');
+        const imgs=all('img'), missing=imgs.filter(n=>!n.hasAttribute('alt')).length;
+        if(missing) add('people-rights','Add useful alt text to informative images and empty alt text to decorative ones. Check that essential information is available when images do not load.',
+          'Found '+missing+' image element(s) without an alt attribute.');
+        if(imgs.some(n=>!n.hasAttribute('srcset') && !n.closest('picture'))) add('energy-climate',
+          'For images displayed at several sizes, supply appropriately sized sources with srcset and sizes. Compare bytes on a narrow screen.',
+          'At least one image has neither srcset nor a picture parent; its actual download size is unknown.');
+        note.textContent='Inspected HTML markup and inline styles locally. Scripts were not run, linked resources were not opened, and no file was changed. Suggestions do not adjust the grade.';
+      }catch{if(active())note.textContent='File size graded. The source could not be inspected for specific edits.';}
+    }
+
     function localFileDetail(file, extension) {
       const type = file.type || (extension ? `.${extension} file` : 'file type unavailable');
-      return `${formatBytes(file.size)} · ${type}. The file was not uploaded, opened, or executed.`;
+      return `${formatBytes(file.size)} · ${type}. The file was not uploaded or executed.`;
     }
 
     function classifyFile(file) {
@@ -1230,7 +1098,7 @@ async function measurePublicPage(url, signal) {
       const fileGuide = document.getElementById('file-grade-guide');
       fileGuide.hidden = !fileGrade;
       if (fileGrade) {
-        fileGuide.open = true;
+        fileGuide.open = false;
         document.getElementById('file-grade-working').textContent = formatRawBytes(scenario.rawBytes) +
           ' ÷ 1,000,000,000 bytes/GB × ' + scenario.model.factorGCO2ePerGB.toFixed(3) +
           ' g CO₂e/GB ≈ ' + formatPageGrams(scenario.perTransferGrams) + ' g CO₂e for one file transfer → ' + fileGrade.letter + '.';
@@ -1245,7 +1113,7 @@ async function measurePublicPage(url, signal) {
       const working = document.getElementById('grade-working'), decision = document.getElementById('grade-decision');
       working.textContent = ''; decision.textContent = '';
       if (grade) {
-        gradeGuide.open = true;
+        gradeGuide.open = false;
         working.textContent = scenario.bytesEvidence + ' Calculation: ' + formatRawBytes(scenario.rawBytes) + ' ÷ ' +
           scenario.model.bytesPerGB.toLocaleString('en-US') + ' bytes/GB × ' + scenario.model.factorGCO2ePerGB +
           ' g CO₂e/GB ≈ ' + formatPageGrams(scenario.perTransferGrams) + ' g CO₂e per pageview. ' + scenario.model.source + '; ' + scenario.model.hostAssumption + '.';
@@ -1258,8 +1126,12 @@ async function measurePublicPage(url, signal) {
         if (grade?.letter === band.dataset.band) band.setAttribute('aria-current','true');
         else band.removeAttribute('aria-current');
       }
-      results.classList.toggle('awaiting-page', isUrlReference);
       document.getElementById('page-measure').hidden = !(isUrlReference || evidence?.originLabel);
+      if (isUrlReference) {
+        results.hidden = true;
+        document.getElementById('priority-level').textContent = '—';
+        return;
+      }
       const priorityLevel = document.getElementById('priority-level');
       priority.className = 'priority neutral';
       priorityLevel.removeAttribute('data-text');
@@ -1276,15 +1148,6 @@ async function measurePublicPage(url, signal) {
           : 'The browser capture did not supply valid transfer evidence for a recorded load.';
         document.getElementById('flags-result').textContent = 'Provider not identified';
         document.getElementById('flags-detail').textContent = 'This local capture does not identify a cloud provider, hosting region, service account or server energy, so it cannot support a provider or account emissions result.';
-      } else if (isUrlReference) {
-        document.getElementById('result-eyebrow').textContent = 'PAGE FOOTPRINT · ONE LOAD';
-        document.getElementById('result-title').textContent = 'Measure the whole page load';
-        document.getElementById('state-label').textContent = 'Reference state';
-        document.getElementById('basis-label').textContent = 'Measurement status';
-        document.getElementById('operational-result').textContent = 'Reference only';
-        document.getElementById('operational-detail').textContent = 'This URL was not opened, fetched or measured. Its hosting, transferred bytes, cache state and traffic are unknown.';
-        document.getElementById('flags-result').textContent = 'Not measured';
-        document.getElementById('flags-detail').textContent = 'A pasted URL is a local reference, not evidence of an AWS, provider or page-impact result.';
       } else {
         document.getElementById('result-eyebrow').textContent = 'LOCAL FILE-TRANSFER SCENARIO';
         document.getElementById('result-title').textContent = fileGrade ? fileType + ' file-transfer grade: ' + fileGrade.letter : 'Local file-transfer scenario';
@@ -1464,12 +1327,6 @@ async function measurePublicPage(url, signal) {
       renderReview(summaryReview, !!urlInput.value.trim(), focus, 'url');
       guideButton.hidden = false;
     }
-    document.getElementById('page-without-url').addEventListener('click', () => {
-      clearSource.click();
-      summaryReview = {route:'unknown', scope:'Browser measurement · no URL needed'};
-      editPageEvidence(false);
-      totalInput.focus();
-    });
     function scorePageTotal(paired = false) {
       if (!summaryReview || fileInput.files[0]) return;
       const evidence = parsePageTotal(totalInput.value);
@@ -1589,7 +1446,14 @@ async function measurePublicPage(url, signal) {
       }
       renderReview(review, Boolean(file && reference), focusResult, file ? 'file' : 'url', file || null);
       guideButton.hidden = Boolean(file);
-      sourceStatus.textContent = 'Review created locally. No file was uploaded and no URL was opened, fetched, stored, or shared.';
+      if (file) {
+        sourceStatus.textContent = 'Checked locally. No file was uploaded.';
+        if (gradedFileType(file)) inspectSelectedFile(file, version);
+      } else if (!document.getElementById('measure-with-helper').dataset.address)
+        sourceStatus.textContent = 'No grade yet. Use the final HTTPS address without a fragment, or choose a local network capture.';
+      else if (document.getElementById('auto-options').hidden)
+        sourceStatus.textContent = 'No grade yet: the link does not include its page size. Install the automatic helper and reload, or choose “Other ways to measure this URL locally”.';
+      else sourceStatus.textContent = 'Ready for local measurement. Select Check score to measure this page.';
       document.dispatchEvent(new Event('dic-auto-ready'));
       return true;
     }
@@ -1600,17 +1464,14 @@ async function measurePublicPage(url, signal) {
       document.getElementById('helper-status').textContent = '';
       delete document.getElementById('measure-with-helper').dataset.address;
       activeFrameKey = null;
-      if (currentRun) {
-        resetPublicTest();
-        remoteStatus.textContent = 'Switched to a local check. No local inputs were sent.';
-      }
       ++reviewGeneration;
       summaryReview = null;
       showingAggregate = false;
       totalInput.value = '';
       totalInput.removeAttribute('aria-invalid');
       totalStatus.textContent = '';
-      results.classList.remove('awaiting-page');
+      document.getElementById('page-measure').hidden = true;
+      document.getElementById('file-inspection-note').textContent = '';
       guideButton.hidden = true;
       resetEcoImport(null);
       results.hidden = true;
