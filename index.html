@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ZcB4NYWFOcrRDljENs7kTsBq8mp/JRtmgSU6gplxeBQ='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-Tz/cm1VvLYi/NC916K6qmZz78ulXQzxYB8s16a8Aqls='; style-src 'sha256-Wm99/DtfzCxisOHYbYYKZYuz/Y9ciF+fsJTEA4mLjNY='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -132,6 +132,9 @@
     .emt-command { margin:13px 0; padding:13px 15px; overflow:auto; background:#08255e; color:#fff; font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
     footer { width:min(1060px,86vw); margin:0 auto 32px; color:var(--muted); font-size:12px; line-height:1.45; }
     @media (max-width:700px) { header { padding:40px 24px 56px; } main, footer { width:min(100% - 32px,680px); } .review, .toolkit, .impact-areas { padding:20px; } .source-grid, .toolkit-grid, .outcomes, .summary { grid-template-columns:1fr; } .source-divider { min-height:24px; } .form-actions, .form-actions button, button { width:100%; } .priority { width:154px; } }
+    .storage-check { margin-block:1rem; padding:1rem; border:1px solid var(--line); border-radius:8px; }
+    .storage-check label { display:block; margin-top:.65rem; }
+    .storage-check select, .storage-check input { box-sizing:border-box; width:100%; max-width:100%; padding:.45rem; font:inherit; }
   </style>
 </head>
 <body>
@@ -253,6 +256,32 @@
             <span class="impact-number" aria-hidden="true">2</span>
             <h3 id="impact-water-use-title">Water use</h3>
             <p class="parameter">Cooling water per workload and water stress in the local watershed.</p>
+            <div class="storage-check">
+              <strong>Where is this stored?</strong>
+              <p>Optional. Choose only what your storage records confirm. A URL or file cannot identify a data center. These choices stay in this tab.</p>
+              <label for="storage-location">Confirmed storage location</label>
+              <select id="storage-location" autocomplete="off">
+                <option value="unknown">I don’t know</option>
+                <option value="local">On device only (no cloud copies)</option>
+                <option value="aws">AWS · Northern Virginia region</option>
+                <option value="google">Google · Douglas County, Georgia campus</option>
+                <option value="other">Another provider or location</option>
+              </select>
+              <div aria-live="polite"><p id="storage-finding"></p><p id="storage-action"></p></div>
+              <p id="storage-citation" hidden>Provider disclosure: <a id="storage-source" target="_blank" rel="noreferrer noopener"></a> · checked 9 Dec 2026.</p>
+              <details id="water-allocation"><summary>Have water data for this workload?</summary>
+                <p>Use only a report allocated to this storage workload and period, not an account-wide total. For an estimate, the IT energy and site WUE must match the location and period. Do not include PUE or upstream electricity water.</p>
+                <label for="water-basis">Evidence available</label>
+                <select id="water-basis"><option value="">None</option><option value="report">Allocated provider report</option><option value="model">Allocated IT energy × site WUE</option></select>
+                <div id="water-fields" hidden><label for="water-metric">Metric in source</label>
+                  <select id="water-metric"><option value="">Choose metric</option><option>withdrawal</option><option>consumption</option></select>
+                  <label id="water-amount-label" for="water-amount"></label><input id="water-amount" type="number" min="0" step="any">
+                  <div id="water-factor-field" hidden><label for="water-factor">Site WUE (L per IT kWh)</label><input id="water-factor" type="number" min="0" step="any"></div>
+                </div>
+              </details>
+              <p id="storage-litres" role="status"></p>
+              <small>Storage water is separate from the carbon grade and any AI-generation estimate.</small>
+            </div>
             <dl class="impact-fields">
               <div><dt>Result</dt><dd data-impact-field="result">—</dd></div>
             </dl>
@@ -394,6 +423,42 @@
     const sourceStatus = document.getElementById('source-status');
     const startReviewButton = document.getElementById('start-review');
     const clearSource = document.getElementById('clear-source');
+    const byId = id => document.getElementById(id);
+    const waterLocations = {
+      unknown: ['Storage location unknown. Recycled cooling water cannot be verified.', 'Check the storage or residency setting; confirm backups separately.'],
+      local: ['No cloud data center is in scope for this on-device copy.', 'If a copy is synced or backed up, assess its storage location separately. This is not a zero-water claim.'],
+      aws: ['Regional evidence only. AWS documents recycled water for cooling at some Northern Virginia sites, not for every workload in the region.', 'Ask the storage owner whether the relevant facility is covered.', 'AWS · Northern Virginia', 'https://www.aboutamazon.com/news/sustainability/how-amazon-cools-data-centers-less-water'],
+      google: ['Site evidence. Google documents treated wastewater for cooling at its Douglas County campus. The disclosure does not specify the recycled share for this file.', 'Use this finding only for copies confirmed at this campus; verify replicas separately.', 'Google · Douglas County', 'https://blog.google/company-news/outreach-and-initiatives/sustainability/new-water-stewardship-commitments/'],
+      other: ['Cooling-water source unknown. This checker has no matched disclosure for that location.', 'Ask the operator for a dated site or region disclosure. A future reuse target, replenishment project or recirculating loop does not establish reclaimed supply.']
+    };
+    function renderStorageWater() {
+      const loc = byId('storage-location').value, [finding, action, source, href] = waterLocations[loc] || waterLocations.unknown;
+      byId('storage-finding').textContent = finding;
+      byId('storage-action').textContent = 'Next step: ' + action;
+      byId('water-allocation').hidden = loc === 'local';
+      byId('storage-citation').hidden = !href;
+      const link = byId('storage-source'); link.textContent = source || '';
+      if (href) link.href = href; else link.removeAttribute('href');
+      const basis = byId('water-basis').value, model = basis === 'model', metric = byId('water-metric').value;
+      const input = byId('water-amount'), factor = byId('water-factor');
+      byId('water-fields').hidden = !basis;
+      byId('water-factor-field').hidden = !model;
+      byId('water-amount-label').textContent = model ? 'Allocated IT energy (kWh)' : 'Allocated water (L)';
+      const ok = n => n.value !== '' && Number.isFinite(n.valueAsNumber) && n.validity.valid;
+      const litres = input.valueAsNumber * (model ? factor.valueAsNumber : 1);
+      byId('storage-litres').textContent = basis && metric && ok(input) && (!model || ok(factor)) && Number.isFinite(litres)
+        ? (model ? 'Modelled' : 'Provider-allocated') + ' ' + metric + ': ' + Number(litres.toPrecision(6)) + ' L for the supplied workload and period.' + (model ? ' (' + input.value + ' IT kWh × ' + factor.value + ' L/IT kWh.)' : '') + ' Reclaimed share unknown.'
+        : 'Water quantity for this storage workload: unknown.' + (basis ? ' Choose the source metric and enter valid non-negative values.' : '');
+    }
+    function resetWaterInputs() {
+      for (const id of ['water-metric','water-amount','water-factor']) byId(id).value = '';
+    }
+    byId('storage-location').addEventListener('change', () => {
+      byId('water-basis').value = ''; resetWaterInputs(); renderStorageWater();
+    });
+    byId('water-basis').addEventListener('change', () => { resetWaterInputs(); renderStorageWater(); });
+    for (const id of ['water-metric','water-amount','water-factor']) byId(id).addEventListener('input', renderStorageWater);
+    renderStorageWater();
     // Read one local EcoLogits ImpactsOutput, not arbitrary JSON or a batch.
     function readEcoMetrics(payload) {
       const record = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -1032,9 +1097,9 @@
       }
 
       renderImpactCard('water-use', {
-        result: 'Not estimated from transfer size.',
+        result: 'Transfer size does not measure water. See the separate storage finding above.',
         derived: 'For on-site cooling, multiply IT electricity per task (kWh) by site water usage effectiveness (L per IT kWh). Assess electricity-generation water separately.',
-        evidence: 'This source supplies no workload energy or site water factor.',
+        evidence: 'The file or transfer record alone supplies no workload energy or site water factor. Any storage evidence entered above is assessed separately.',
         missing: 'Provider, site or workload water factor; cooling/electricity boundary; serving location and watershed context.',
         actions: [
           'Request a documented water factor and serving-location context from the provider or site owner.',
@@ -1475,6 +1540,8 @@
     }
 
     function invalidateReview() {
+      byId('storage-location').value = 'unknown'; byId('water-basis').value = '';
+      byId('water-allocation').open = false; resetWaterInputs(); renderStorageWater();
       document.dispatchEvent(new Event('dic-reset-local'));
       document.getElementById('helper-flow').hidden = true;
       document.getElementById('helper-status').textContent = '';
