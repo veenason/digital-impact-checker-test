@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-bKB42H01RBdZ0jLmbpeB+HcKclcyzm9xNvDJde2jorU='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-hy6OsAAhFnmlWYFukcSYUbWf1l3XKQ5ALyKez5F8bWg='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -221,6 +221,7 @@
         <div>
           <p id="result-eyebrow" class="eyebrow">LOCAL ASSESSMENT</p>
           <h2 id="result-title" tabindex="-1">Possible published footprint</h2>
+          <p id="grade-score" hidden><strong>Estimated carbon score: <span id="grade-score-value"></span>.</strong> <span id="grade-score-band"></span></p>
           <p id="result-scope" class="result-label"></p>
           <p id="statement" class="statement"></p>
           <button hidden class="secondary" type="button" id="show-capture-guide">Use a local HAR instead</button>
@@ -855,6 +856,8 @@
     }
     function formatPageGrams(grams) {
       if (grams > 0 && grams < .0001) return '<0.0001';
+      // Do not round a displayed score into a different grade at a cutoff.
+      if (gradePage(Number(grams.toFixed(4))).letter !== gradePage(grams).letter) return String(Number(grams.toPrecision(12)));
       return grams.toFixed(4);
     }
 
@@ -1095,6 +1098,19 @@
       const grade = scenario?.isCapture ? gradePage(scenario.perTransferGrams) : null;
       const fileType = sourceOrigin === 'file' && gradedFileType(file);
       const fileGrade = fileType && scenario ? gradePage(scenario.perTransferGrams) : null;
+      const assigned = grade || fileGrade;
+      document.getElementById('grade-score').hidden = !assigned;
+      if (assigned) {
+        const i = PAGE_BANDS.findIndex(b => b[0] === assigned.letter);
+        const lower = i ? PAGE_BANDS[i-1][2] : null;
+        const grams = scenario.perTransferGrams;
+        const score = formatPageGrams(grams);
+        document.getElementById('grade-score-value').textContent = score + ' g CO₂e per ' + (grade ? 'pageview' : 'full file download');
+        const band = lower === null ? 'at or below ' + assigned.max.toFixed(3)
+          : Number.isFinite(assigned.max) ? 'above ' + lower.toFixed(3) + ' and at or below ' + assigned.max.toFixed(3)
+          : 'above ' + lower.toFixed(3);
+        document.getElementById('grade-score-band').textContent = 'Grade ' + assigned.letter + ' applies to scores ' + band + ' g CO₂e.';
+      }
       const fileGuide = document.getElementById('file-grade-guide');
       fileGuide.hidden = !fileGrade;
       if (fileGrade) {
