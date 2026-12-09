@@ -1,4 +1,4 @@
-MEASURE THIS TAB — Digital Impact Checker, v1.3.0
+MEASURE THIS TAB — Digital Impact Checker, v1.3.1
 
 Install once (desktop Chrome or Edge)
   1. Extract this ZIP to a folder that you will keep.

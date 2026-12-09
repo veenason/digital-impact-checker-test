@@ -3,7 +3,7 @@
   'use strict';
   const FACTOR = 148.2; // SWDM v4: 0.300 kWh/GB (operational + embodied) × 494 g CO₂e/kWh.
   const bands = [[0.040,'A+','Ideal'], [0.079,'A','Great'], [0.145,'B','Moderate'],
-    [0.209,'C','Moderate'], [0.278,'D','Moderate'], [0.359,'E','Heavy'], [Infinity,'F','Failing threshold']];
+    [0.209,'C','Moderate'], [0.278,'D','Moderate'], [0.500,'E','Heavy'], [Infinity,'F','Failing threshold']];
   function ratePageLoad(grams) {
     if (!Number.isFinite(grams) || grams < 0) return null;
     const [,letter,label] = bands.find(([maximum]) => grams <= maximum);

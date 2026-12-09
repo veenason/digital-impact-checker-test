@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-hy6OsAAhFnmlWYFukcSYUbWf1l3XKQ5ALyKez5F8bWg='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'sha256-ZcB4NYWFOcrRDljENs7kTsBq8mp/JRtmgSU6gplxeBQ='; style-src 'sha256-jQSymnHKJ/cj02jpW2jI9+MLQWWj0J9dw8VFcsw+hY4='; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; img-src data:">
   <meta name="checker-runner-origin" content="">
   <meta name="checker-protected-domains" content="">
   <meta name="referrer" content="no-referrer">
@@ -329,7 +329,7 @@
       <details id="file-grade-guide" open hidden>
         <summary>How the file-transfer grade is calculated</summary>
         <p id="file-grade-working"></p>
-        <p>We use the file size reported by your browser and assume one full download without caching or compression in transit. The checker compares the unrounded estimate with these upper limits in grams of CO₂e per download: A+ ≤ 0.040; A ≤ 0.079; B ≤ 0.145; C ≤ 0.209; D ≤ 0.278; E ≤ 0.359; F above 0.359.</p>
+        <p>We use the file size reported by your browser and assume one full download without caching or compression in transit. The checker compares the unrounded estimate with these upper limits in grams of CO₂e per download: A+ ≤ 0.040; A ≤ 0.079; B ≤ 0.145; C ≤ 0.209; D ≤ 0.278; E ≤ 0.500; F above 0.500.</p>
         <p>These are the checker’s comparison bands for files, adapted from its page grades. They are not an official file rating. Compare like files: a Figma archive and a rendered page are different things.</p>
       </details>
       <details id="page-grade-guide" open hidden>
@@ -343,10 +343,10 @@
           <li data-band="B"><strong>B</strong><span>≤ 0.145 g</span></li>
           <li data-band="C"><strong>C</strong><span>≤ 0.209 g</span></li>
           <li data-band="D"><strong>D</strong><span>≤ 0.278 g</span></li>
-          <li data-band="E"><strong>E</strong><span>≤ 0.359 g</span></li>
-          <li data-band="F"><strong>F</strong><span>&gt; 0.359 g</span></li>
+          <li data-band="E"><strong>E</strong><span>≤ 0.500 g</span></li>
+          <li data-band="F"><strong>F</strong><span>&gt; 0.500 g</span></li>
         </ol>
-        <p>We compare the unrounded estimate with the <a href="https://sustainablewebdesign.org/digital-carbon-ratings/" target="_blank" rel="noopener noreferrer">Digital Carbon Ratings</a>. Their approximate page weights and percentiles come from the June 2023 HTTP Archive crawl, not a live ranking of your page. A cached load can earn a lighter grade than a first visit. Compare like-for-like loads.</p>
+        <p>This checker adapts the <a href="https://sustainablewebdesign.org/digital-carbon-ratings/" target="_blank" rel="noopener noreferrer">Digital Carbon Ratings</a> with a custom E/F cutoff: exactly 0.50 g CO₂e is E; only a higher unrounded estimate is F. The cutoff changes the letter, not the emissions calculation. Compare like-for-like loads.</p>
       </details>
       <div class="outcomes">
         <article class="outcome"><small id="state-label">Evidence</small><strong id="operational-result">—</strong><p id="operational-detail"></p></article>
@@ -847,7 +847,7 @@
     const PAGE_BANDS = [
       ['A+', 'Ideal', 0.040], ['A', 'Great', 0.079],
       ['B', 'Moderate', 0.145], ['C', 'Moderate', 0.209], ['D', 'Moderate', 0.278],
-      ['E', 'Heavy', 0.359], ['F', 'Failing threshold', Infinity]
+      ['E', 'Heavy', 0.500], ['F', 'Failing threshold', Infinity]
     ];
     function gradePage(grams) {
       if (!Number.isFinite(grams) || grams < 0) return null;
